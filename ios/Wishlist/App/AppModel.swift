@@ -17,6 +17,8 @@ protocol TokenStore {
 struct KeychainTokenStore: TokenStore {
   func read() -> String? { Keychain.read("token") }
   func write(_ token: String?) { Keychain.write(token, for: "token") }
+  /// Lets the share extension use a session that was saved before it existed.
+  func share() { Keychain.share("token") }
 }
 
 final class MemoryTokenStore: TokenStore {

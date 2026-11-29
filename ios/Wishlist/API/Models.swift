@@ -188,6 +188,12 @@ nonisolated struct ScrapeResult: Codable, Hashable, Sendable {
 
 // MARK: - Request bodies
 
+/// A page as the user's browser shows it, captured by the share extension's Safari script.
+nonisolated struct PageSnapshot: Encodable, Hashable, Sendable {
+  let url: String
+  let html: String
+}
+
 /// The backend uses PATCH semantics on keys, so nil values must be sent as explicit `null`.
 nonisolated struct WishlistInput: Encodable, Sendable {
   var title: String

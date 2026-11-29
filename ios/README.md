@@ -44,8 +44,9 @@ The app and the web app share one server, so:
   the app is on the App Store.
 
 The first three use the Associated Domains in [`Wishlist/Wishlist.entitlements`](Wishlist/Wishlist.entitlements)
-for `WISHLIST_WEB_HOST`. They need a paid developer account; with a free one, set `WISHLIST_ENTITLEMENTS =`
-in `Config/Local.xcconfig`. The server opts in with two settings in its `.env` (the API serves
+for `WISHLIST_WEB_HOST`. They need a paid developer account; with a free one, set
+`WISHLIST_ENTITLEMENTS = Wishlist/WishlistBasic.entitlements` in `Config/Local.xcconfig` (keeps only the
+keychain group the share extension needs). The server opts in with two settings in its `.env` (the API serves
 `/.well-known/apple-app-site-association` and the banner tag from them):
 
 ```bash
@@ -56,6 +57,24 @@ IOS_APP_STORE_ID=6835103795             # Smart App Banner
 Apple's CDN caches the association file, so changes can take up to a day to reach devices. Developer
 builds can bypass the cache with `applinks:<host>?mode=developer` together with Settings → Developer →
 Associated Domains Development.
+
+## Share extension
+
+`WishlistShare` puts **Wishlist** into the share sheet. In Safari it runs
+[`ExtensionPreprocessing.js`](WishlistShare/ExtensionPreprocessing.js) on the open page (the same capture
+as the web app's bookmarklet, checked by `npm test`) and sends that snapshot to the server, so details
+come from what Safari shows. From other apps it takes the shared link and text. The user picks a list
+and adds the wish with one tap, or opens the regular editor first.
+
+The extension uses the app's login: the session token is stored in the keychain group
+`$(AppIdentifierPrefix)$(WISHLIST_BUNDLE_ID).shared`, listed in the entitlements of both targets.
+Tokens saved by older versions are moved there on the next app launch. Builds without the group (for
+example with `WISHLIST_ENTITLEMENTS =`) keep working, but the extension then asks to log in to the app.
+
+The share screen's files (`SharedPage`, `ShareModel`, `ShareView`) are also built into the app so they can be
+tested: `ShareTests` covers reading the shared input and adding the wish against the mock backend, and
+`ShareUITests` launches the app with `UITEST_SHARE=page|link|nothing`, which shows the share screen with that
+input instead of the app (the app takes over once it closes).
 
 ## Xcode Cloud (TestFlight)
 

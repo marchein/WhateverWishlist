@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import SwiftUI
 import UIKit
 
 /// Set up when the app is launched by the UI tests (`-ui-testing`): an in-memory backend, a throwaway
@@ -8,6 +9,8 @@ import UIKit
 /// Launch environment:
 /// - `UITEST_SCENARIO`: `standard` (default), `empty` or `many` (a list with 20 pictures).
 /// - `UITEST_LOGIN`: `ada` or `bob` to start signed in.
+/// - `UITEST_SHARE`: `page` (a Safari page), `link` (a link and text from another app) or `nothing` shows the
+///   share extension's screen with that input instead of the app; once it closes, the app takes over.
 struct UITestEnvironment {
   static let current: UITestEnvironment? =
     ProcessInfo.processInfo.arguments.contains("-ui-testing") ? UITestEnvironment() : nil
@@ -16,6 +19,8 @@ struct UITestEnvironment {
   let session: URLSession
   let defaults: UserDefaults
   let login: AuthResponse?
+  /// What the share sheet hands over when `UITEST_SHARE` is set.
+  let share: String?
 
   private init() {
     let environment = ProcessInfo.processInfo.environment
@@ -29,6 +34,7 @@ struct UITestEnvironment {
     defaults.removePersistentDomain(forName: "ui-testing")
 
     login = environment["UITEST_LOGIN"].flatMap { MockBackend.shared.session(for: $0) }
+    share = environment["UITEST_SHARE"]
     UIView.setAnimationsEnabled(environment["UITEST_ANIMATIONS"] == "1")
   }
 }
@@ -106,12 +112,17 @@ nonisolated final class MockBackend: @unchecked Sendable {
   private var storedPurchases: [String: [StoredPurchase]] = [:]
   private var counter = 0
   private var images: [String: Data] = [:]
+  private var lastScrapedPage: PageSnapshot?
+
+  /// The page snapshot sent with the last link lookup (share extension), for tests.
+  var lastScrapePage: PageSnapshot? { lock.withLock { lastScrapedPage } }
 
   // MARK: Scenarios
 
   func reset(scenario: String) {
     lock.withLock {
       counter = 0
+      lastScrapedPage = nil
       storedPurchases = [:]
       let ada = User(id: "user-ada", email: "ada@example.com", displayName: "Ada")
       let bob = User(id: "user-bob", email: "bob@example.com", displayName: "Bob")
@@ -216,7 +227,11 @@ nonisolated final class MockBackend: @unchecked Sendable {
       case (_, "shared"): return shared(method, Array(route.dropFirst()), json, viewer)
       case ("POST", "scrape"):
         guard viewer != nil else { return error(401, "AUTH_REQUIRED") }
-        return scrape(json["input"] as? String ?? "")
+        let page = (json["page"] as? [String: Any]).flatMap { page in
+          (page["url"] as? String).map { PageSnapshot(url: $0, html: page["html"] as? String ?? "") }
+        }
+        lastScrapedPage = page
+        return scrape(json["input"] as? String ?? "", page: page)
       case ("POST", "uploads"):
         guard viewer != nil else { return error(401, "AUTH_REQUIRED") }
         return ok(["url": "/uploads/\(UUID().uuidString.lowercased()).png"], status: 201)
@@ -401,7 +416,15 @@ nonisolated final class MockBackend: @unchecked Sendable {
     }
   }
 
-  private func scrape(_ input: String) -> Response {
+  private func scrape(_ input: String, page: PageSnapshot?) -> Response {
+    // Like the server, a snapshot of the page is read instead of loading the link.
+    if let page, let title = page.html.firstMatch(of: /<title>([^<]+)<\/title>/)?.1 {
+      return encode(
+        ScrapeResult(
+          input: input, url: page.url, finalUrl: nil, status: .ok, title: String(title),
+          image: "https://images.test/lamp.png", price: 49.9, currency: "EUR", siteName: "Shop",
+          sources: .init(title: .structuredData, image: .structuredData, price: .structuredData), messages: []))
+    }
     let link = input.range(of: "https?://\\S+", options: .regularExpression).map { String(input[$0]) }
     guard let link else {
       return encode(
@@ -487,6 +510,54 @@ nonisolated final class MockBackend: @unchecked Sendable {
     }
     images[name] = data
     return data
+  }
+}
+
+// MARK: - Share extension
+
+extension UITestEnvironment {
+  /// The share sheet's input for `UITEST_SHARE`, built like Safari and other apps hand it over.
+  static func shareItems(_ kind: String) -> [NSExtensionItem] {
+    switch kind {
+    case "page":
+      let results: NSDictionary = [
+        "url": "https://shop.example/lamp",
+        "html": "<!doctype html><html><head><title>Snapshot Lamp</title></head><body></body></html>",
+      ]
+      let provider = NSItemProvider(
+        item: [NSExtensionJavaScriptPreprocessingResultsKey: results] as NSDictionary,
+        typeIdentifier: "com.apple.property-list")
+      let item = NSExtensionItem()
+      item.attachments = [provider]
+      return [item]
+    case "link":
+      let item = NSExtensionItem()
+      item.attributedContentText = NSAttributedString(string: "Look what I found")
+      item.attachments = [
+        NSItemProvider(item: URL(string: "https://shop.example/headphones")! as NSURL, typeIdentifier: "public.url")
+      ]
+      return [item]
+    default:
+      return []
+    }
+  }
+}
+
+/// Shows the share extension's screen like the share sheet does; closing it hands over to the app.
+struct ShareTestHost: View {
+  @Environment(AppModel.self) private var model
+  let kind: String
+  let defaults: UserDefaults
+  @State private var closed = false
+
+  var body: some View {
+    if closed {
+      RootView()
+    } else {
+      ShareView(model: ShareModel(app: model, defaults: defaults), items: UITestEnvironment.shareItems(kind)) {
+        closed = true
+      }
+    }
   }
 }
 #endif

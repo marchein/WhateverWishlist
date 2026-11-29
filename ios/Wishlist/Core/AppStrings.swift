@@ -3,6 +3,7 @@
 nonisolated enum AppKey: CaseIterable, Sendable {
   case openLinkTitle, openLinkHint, openLinkPlaceholder, openLinkOpen, openLinkInvalid
   case statusApp, statusWebApp, account, editWish, openLink, languageSettings
+  case shareSignedOut, shareNothing
 }
 
 nonisolated enum AppStrings {
@@ -26,6 +27,12 @@ nonisolated enum AppStrings {
     case .editWish: ("Edit", "Bearbeiten")
     case .openLink: ("Open link", "Link öffnen")
     case .languageSettings: ("Change language in Settings", "Sprache in den Einstellungen ändern")
+    case .shareSignedOut:
+      ("Log in to the Wishlist app first, then share the page again.",
+       "Melde dich zuerst in der Wishlist-App an und teile die Seite dann noch einmal.")
+    case .shareNothing:
+      ("There's nothing to add here. Share a web page or a link.",
+       "Hier gibt es nichts hinzuzufügen. Teile eine Webseite oder einen Link.")
     }
   }
 }

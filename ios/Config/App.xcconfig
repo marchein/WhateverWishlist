@@ -23,7 +23,8 @@ WISHLIST_URL_SCHEME = whateverwishlist
 DEVELOPMENT_TEAM =
 
 // Associated Domains (Universal Links, Handoff, shared passwords) need a paid developer account.
-// Without one, clear this in Local.xcconfig: WISHLIST_ENTITLEMENTS =
+// Without one, use Wishlist/WishlistBasic.entitlements in Local.xcconfig (keeps the keychain group the share
+// extension needs): WISHLIST_ENTITLEMENTS = Wishlist/WishlistBasic.entitlements
 WISHLIST_ENTITLEMENTS = Wishlist/Wishlist.entitlements
 
 #include? "Local.xcconfig"

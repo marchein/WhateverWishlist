@@ -22,6 +22,8 @@ export function createApp(db: DB) {
   // Images are loaded by the frontend from a different origin, so allow cross-origin embedding.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({ origin: config.corsOrigins }));
+  // Page snapshots from the bookmarklet and the iOS share extension are bigger than other requests.
+  app.use('/api/scrape', express.json({ limit: '600kb' }));
   app.use(express.json({ limit: '100kb' }));
 
   const authLimiter = rateLimit({

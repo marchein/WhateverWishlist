@@ -1,4 +1,4 @@
-import { extractFromHtml, extractUrl, guessTitleFromUrl, type ScrapeSource } from './extract.js';
+import { extractFromHtml, extractUrl, guessTitleFromUrl, type Extracted, type ScrapeSource } from './extract.js';
 import { fetchPage, ScrapeError, type FetchedPage, type ScrapeErrorCode } from './safe-fetch.js';
 import { imageCache } from '../services/image-cache.js';
 
@@ -62,7 +62,52 @@ function describeFetchError(error: unknown): ScrapeMessage {
   return msg('FETCH_FAILED', 'The website could not be loaded.');
 }
 
-export async function scrape(input: string, acceptLanguage: string): Promise<ScrapeResult> {
+/** A page as the user's own browser shows it, sent by the bookmarklet or the iOS share extension. */
+export interface PageSnapshot {
+  url: string;
+  html: string;
+}
+
+type Field = 'title' | 'image' | 'price';
+
+/** Takes over what `extracted` found, without replacing values that are already known. */
+function fillFrom(result: ScrapeResult, extracted: Extracted): void {
+  const missing = (field: Field) => result[field] === null;
+  if (extracted.title !== undefined && missing('title')) {
+    result.title = extracted.title;
+    result.sources.title = extracted.sources.title;
+  }
+  if (extracted.image !== undefined && missing('image')) {
+    result.image = extracted.image;
+    result.sources.image = extracted.sources.image;
+    void imageCache.cacheImage(extracted.image).catch(() => {});
+  }
+  if (extracted.price !== undefined && missing('price')) {
+    result.price = extracted.price;
+    result.currency = extracted.currency ?? null;
+    result.sources.price = extracted.sources.price;
+  }
+  result.siteName ??= extracted.siteName ?? null;
+}
+
+const foundCount = (result: ScrapeResult) => [result.title, result.image, result.price].filter((v) => v !== null).length;
+
+function snapshotUrl(snapshot: PageSnapshot | undefined): string | undefined {
+  if (!snapshot) return undefined;
+  try {
+    const url = new URL(snapshot.url);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Reads title, picture and price for a pasted link or text. With a `snapshot` of the page (what the
+ * user's browser shows, including content behind logins and bot walls) that page is read first and the
+ * shop is only asked for whatever the snapshot didn't contain.
+ */
+export async function scrape(input: string, acceptLanguage: string, snapshot?: PageSnapshot): Promise<ScrapeResult> {
   const result: ScrapeResult = {
     input,
     url: null,
@@ -77,7 +122,8 @@ export async function scrape(input: string, acceptLanguage: string): Promise<Scr
     messages: [],
   };
 
-  const url = extractUrl(input);
+  const pageUrl = snapshotUrl(snapshot);
+  const url = pageUrl ?? extractUrl(input);
   if (!url) {
     result.title = input.slice(0, 300);
     result.sources.title = 'pasted-text';
@@ -90,52 +136,55 @@ export async function scrape(input: string, acceptLanguage: string): Promise<Scr
   // Text around the link (e.g. from a share sheet) is often the product name.
   const surroundingText = input.replace(url, ' ').replace(/\s+/g, ' ').trim() || undefined;
 
+  if (snapshot && pageUrl) {
+    const extracted = extractFromHtml(snapshot.html, pageUrl);
+    // A robot check in the browser says nothing about the product; the shop may still answer us.
+    if (!extracted.blocked) fillFrom(result, extracted);
+  }
+  const fromSnapshot = foundCount(result);
+
   let page: FetchedPage | undefined;
-  try {
-    page = await fetchPage(url, acceptLanguage);
-    result.finalUrl = page.finalUrl;
-  } catch (error) {
-    result.messages.push(describeFetchError(error));
+  if (fromSnapshot < 3) {
+    try {
+      page = await fetchPage(url, acceptLanguage);
+      result.finalUrl = page.finalUrl;
+    } catch (error) {
+      if (fromSnapshot === 0) result.messages.push(describeFetchError(error));
+    }
   }
 
-  let foundOnPage = 0;
+  // Problems loading the page only matter when the snapshot didn't already provide something.
+  const report = (message: ScrapeMessage) => {
+    if (fromSnapshot === 0) result.messages.push(message);
+  };
   if (page) {
     if (page.status >= 400) {
       const params = { status: page.status };
-      result.messages.push(
+      report(
         page.status === 403 || page.status === 429 || page.status === 503
           ? msg('BLOCKED_HTTP', `The shop blocked our request (HTTP ${page.status}). Please fill in the details yourself.`, params)
           : msg('HTTP_ERROR', `The website answered with an error (HTTP ${page.status}).`, params),
       );
     } else if (page.contentType.startsWith('image/')) {
       // The item keeps the original URL; the cached copy is served as displayImageUrl.
-      result.image = page.finalUrl;
-      void imageCache.cacheImage(page.finalUrl).catch(() => {});
-      result.sources.image = 'link-itself';
-      foundOnPage++;
+      if (result.image === null) {
+        result.image = page.finalUrl;
+        void imageCache.cacheImage(page.finalUrl).catch(() => {});
+        result.sources.image = 'link-itself';
+      }
     } else if (page.html) {
       const extracted = extractFromHtml(page.html, page.finalUrl);
       if (extracted.blocked) {
-        result.messages.push(
-          msg('ROBOT_CHECK', 'The shop showed a robot check instead of the product page, so we could not read the details.'),
-        );
+        report(msg('ROBOT_CHECK', 'The shop showed a robot check instead of the product page, so we could not read the details.'));
       } else {
-        result.title = extracted.title ?? null;
-        result.image = extracted.image ?? null;
-        if (extracted.image) void imageCache.cacheImage(extracted.image).catch(() => {});
-        result.price = extracted.price ?? null;
-        result.currency = extracted.currency ?? null;
-        result.siteName = extracted.siteName ?? null;
-        result.sources = { ...extracted.sources };
-        foundOnPage = [result.title, result.image, result.price].filter((v) => v !== null).length;
+        fillFrom(result, extracted);
       }
     } else {
       const contentType = page.contentType || 'unknown type';
-      result.messages.push(
-        msg('NOT_A_WEB_PAGE', `The link doesn't point to a web page (${contentType}).`, { contentType }),
-      );
+      report(msg('NOT_A_WEB_PAGE', `The link doesn't point to a web page (${contentType}).`, { contentType }));
     }
   }
+  const foundOnPage = foundCount(result);
 
   const effectiveUrl = new URL(result.finalUrl ?? url);
   result.siteName ??= effectiveUrl.hostname.replace(/^www\./, '');

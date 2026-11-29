@@ -29,6 +29,12 @@ export const routes: Routes = [
       import('./pages/status/status.page').then((m) => m.StatusPage),
   },
   {
+    // Target of the "Save to wishlist" bookmarklet and the web app's share target; explains the
+    // bookmarklet when opened directly. Login is handled by the page so the captured page survives it.
+    path: 'add',
+    loadComponent: () => import('./pages/add/add.page').then((m) => m.AddPage),
+  },
+  {
     // Public share link – works for guests and registered users alike.
     path: 's/:token',
     loadComponent: () =>

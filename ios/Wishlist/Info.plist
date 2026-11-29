@@ -72,6 +72,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>WishlistAppBundleID</key>
+	<string>$(WISHLIST_BUNDLE_ID)</string>
+	<key>WishlistKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)$(WISHLIST_BUNDLE_ID).shared</string>
 	<key>WishlistServerURL</key>
 	<string>$(WISHLIST_SERVER_URL)</string>
 	<key>WishlistURLScheme</key>

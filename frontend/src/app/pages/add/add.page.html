@@ -1,0 +1,122 @@
+<ion-header>
+  <ion-toolbar class="page-toolbar">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/wishlists" [text]="'common.back' | t" />
+    </ion-buttons>
+    <ion-title>{{ (request() ? 'add.title' : 'add.setup.title') | t }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="app-surface">
+  <div class="page-column">
+    @if (request()) {
+      @if (added(); as done) {
+        <div class="card done" role="status">
+          <ion-icon name="checkmark-circle" color="success" aria-hidden="true" />
+          <h2>{{ 'add.added' | t: { title: done.wishlist.title } }}</h2>
+          <p>{{ done.item.title }}</p>
+          <div class="actions">
+            @if (canClose()) {
+              <ion-button (click)="backToShop()">{{ 'add.backToShop' | t }}</ion-button>
+            }
+            <ion-button [fill]="canClose() ? 'outline' : 'solid'" (click)="openList()">
+              {{ 'add.openList' | t }}
+            </ion-button>
+          </div>
+        </div>
+      } @else {
+        <div class="card preview" [attr.aria-busy]="reading()">
+          <div class="picture">
+            @if (reading()) {
+              <ion-spinner name="crescent" />
+            } @else if (result()?.image && !imageFailed()) {
+              <img [src]="result()!.image | assetUrl" alt="" (error)="imageFailed.set(true)" />
+            } @else {
+              <ion-icon name="image-outline" color="medium" aria-hidden="true" />
+            }
+          </div>
+          <div class="details">
+            @if (reading()) {
+              <p class="muted">{{ 'add.reading' | t }}</p>
+            } @else {
+              <h2>{{ title() }}</h2>
+              @if (result()?.price; as price) {
+                <p class="price">{{ price | price: result()!.currency }}</p>
+              }
+              @if (link(); as url) {
+                <p class="muted">{{ url | hostname }}</p>
+              }
+              @if (result()?.status === 'failed') {
+                <p class="muted">{{ 'add.noDetails' | t }}</p>
+              }
+            }
+          </div>
+        </div>
+
+        @if (lists() === null) {
+          <div class="center"><ion-spinner /></div>
+        } @else if (lists()!.length === 0) {
+          <div class="placeholder">
+            <ion-icon name="gift-outline" aria-hidden="true" />
+            <span>{{ 'add.noLists' | t }}</span>
+          </div>
+          <ion-button expand="block" (click)="createList()">{{ 'add.createList' | t }}</ion-button>
+        } @else {
+          <h3 class="section-title" id="add-list">{{ 'add.list' | t }}</h3>
+          <ion-list class="card-list" lines="full" aria-labelledby="add-list">
+            <ion-radio-group [value]="selectedId()" (ionChange)="select($event.detail.value)">
+              @for (list of lists(); track list.id) {
+                <ion-item>
+                  <ion-radio [value]="list.id" justify="space-between">{{ list.title }}</ion-radio>
+                </ion-item>
+              }
+            </ion-radio-group>
+          </ion-list>
+
+          <div class="actions">
+            <ion-button expand="block" [disabled]="reading() || saving() || !selected()" (click)="add()">
+              @if (saving()) {
+                <ion-spinner name="dots" />
+              } @else {
+                <ion-icon slot="start" name="add" />
+                {{ 'add.add' | t }}
+              }
+            </ion-button>
+            <ion-button expand="block" fill="outline" [disabled]="reading() || saving() || !selected()" (click)="edit()">
+              <ion-icon slot="start" name="create-outline" />
+              {{ 'add.edit' | t }}
+            </ion-button>
+          </div>
+        }
+      }
+    } @else {
+      <div class="card setup">
+        <p>{{ 'add.setup.intro' | t }}</p>
+
+        <h3>{{ 'add.setup.desktopTitle' | t }}</h3>
+        <p>{{ 'add.setup.desktopText' | t }}</p>
+        <a class="bookmarklet" [href]="bookmarkletHref" draggable="true" (click)="explainDrag($event)">
+          <ion-icon name="gift-outline" aria-hidden="true" />
+          {{ 'add.setup.button' | t }}
+        </a>
+
+        <h3>{{ 'add.setup.mobileTitle' | t }}</h3>
+        <ol>
+          <li>
+            {{ 'add.setup.step1' | t }}
+            <ion-button size="small" fill="outline" (click)="copyBookmarklet()">
+              <ion-icon slot="start" name="copy-outline" />
+              {{ 'add.setup.copy' | t }}
+            </ion-button>
+          </li>
+          <li>{{ 'add.setup.step2' | t }}</li>
+          <li>{{ 'add.setup.step3' | t }}</li>
+          <li>{{ 'add.setup.step4' | t }}</li>
+        </ol>
+
+        <p class="muted">{{ 'add.setup.iosApp' | t }}</p>
+        <p class="muted">{{ 'add.setup.android' | t }}</p>
+      </div>
+    }
+  </div>
+</ion-content>
