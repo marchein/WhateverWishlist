@@ -311,4 +311,43 @@ describe('wishlist API', () => {
     assert.equal(result.body.status, 'failed');
     assert.equal(result.body.messages[0].code, 'PRIVATE_ADDRESS');
   });
+
+  it('reads a page snapshot from the browser without loading the page itself', async () => {
+    const html = `<html><head><title>Shop</title>
+      <script type="application/ld+json">{"@type":"Product","name":"Snapshot Lamp","image":"/lamp.jpg","offers":{"price":"49.90","priceCurrency":"EUR"}}</script>
+      </head><body>${'<p>filler</p>'.repeat(20_000)}</body></html>`.slice(0, 190_000);
+    const result = await api('/scrape', {
+      token: ownerToken,
+      // A private address would be refused if it were loaded, so the snapshot is all that's read.
+      body: { input: 'http://127.0.0.1/lamp', page: { url: 'http://127.0.0.1/lamp', html } },
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.body.status, 'ok');
+    assert.equal(result.body.title, 'Snapshot Lamp');
+    assert.equal(result.body.image, 'http://127.0.0.1/lamp.jpg');
+    assert.equal(result.body.price, 49.9);
+    assert.equal(result.body.sources.title, 'structured-data');
+    assert.deepEqual(result.body.messages, []);
+  });
+
+  it('keeps what a partial snapshot found when the shop cannot be loaded', async () => {
+    const result = await api('/scrape', {
+      token: ownerToken,
+      body: {
+        input: 'http://127.0.0.1/thing',
+        page: { url: 'http://127.0.0.1/thing', html: '<title>Only A Title</title>' },
+      },
+    });
+    assert.equal(result.body.status, 'partial');
+    assert.equal(result.body.title, 'Only A Title');
+    assert.deepEqual(result.body.messages, []);
+  });
+
+  it('rejects oversized page snapshots', async () => {
+    const result = await api('/scrape', {
+      token: ownerToken,
+      body: { input: 'https://shop.example/x', page: { url: 'https://shop.example/x', html: 'x'.repeat(200_001) } },
+    });
+    assert.equal(result.status, 400);
+  });
 });

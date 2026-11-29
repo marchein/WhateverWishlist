@@ -1,0 +1,72 @@
+{
+  // Run and Debug (⇧⌘D). The frontend uses the Angular dev server on :4200, which proxies to the API on :3000.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend: API (debug)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+    },
+    {
+      // Starts the Angular dev server and opens http://localhost:4200 in your default browser.
+      "name": "Frontend: dev server",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["start", "--", "--open"],
+      "console": "integratedTerminal"
+    },
+    {
+      // Breakpoints in the frontend's TypeScript need Google Chrome (VS Code can't debug Safari).
+      "name": "Frontend: debug in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}/frontend",
+      "preLaunchTask": "frontend: serve"
+    },
+    {
+      "name": "Backend: all tests (debug)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["test"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+    },
+    {
+      "name": "Backend: current test file (debug)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/backend",
+      "runtimeArgs": ["--import", "tsx", "--import", "./vscode-test-env.mjs", "--test"],
+      "program": "${file}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+    },
+    {
+      "name": "Frontend: unit tests (debug)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["test", "--", "--watch=false"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full stack: API + Frontend",
+      "configurations": ["Backend: API (debug)", "Frontend: dev server"],
+      "stopAll": true
+    }
+  ]
+}

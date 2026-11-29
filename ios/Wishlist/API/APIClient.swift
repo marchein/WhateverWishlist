@@ -118,8 +118,13 @@ final class APIClient {
 
   // MARK: Adding items
 
-  func scrape(_ input: String) async throws -> ScrapeResult {
-    try await send("POST", "/scrape", body: ["input": input], timeout: 45)
+  /// `page` is the page as Safari shows it (share extension); the server then reads it first.
+  func scrape(_ input: String, page: PageSnapshot? = nil) async throws -> ScrapeResult {
+    struct Body: Encodable {
+      let input: String
+      let page: PageSnapshot?
+    }
+    return try await send("POST", "/scrape", body: Body(input: input, page: page), timeout: 45)
   }
 
   func uploadImage(_ image: PreparedImage) async throws -> UploadResponse {

@@ -8,5 +8,6 @@
 // DEVELOPMENT_TEAM = ABCDE12345
 // WISHLIST_BUNDLE_ID = com.example.wishlist
 
-// Free (personal team) accounts can't sign Associated Domains; turn them off:
-// WISHLIST_ENTITLEMENTS =
+// Free (personal team) accounts can't sign Associated Domains; keep only the keychain group the share
+// extension needs to use the app's login:
+// WISHLIST_ENTITLEMENTS = Wishlist/WishlistBasic.entitlements

@@ -11,6 +11,8 @@ struct ItemEditorView: View {
   let wishlistID: String
   let item: Item?
   let onChange: () -> Void
+  /// Details already read for a new wish (share extension); filled in like a pasted link.
+  var prefill: ScrapeResult? = nil
 
   @State private var title = ""
   @State private var imageUrl = ""
@@ -456,6 +458,11 @@ struct ItemEditorView: View {
   // MARK: Actions
 
   private func fill() {
+    if item == nil, let prefill, result == nil {
+      fillEmptyFields(prefill)
+      result = prefill
+      return
+    }
     guard let item, title.isEmpty else { return }
     title = item.title
     imageUrl = item.imageUrl ?? ""

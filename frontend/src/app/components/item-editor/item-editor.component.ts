@@ -73,6 +73,8 @@ export class ItemEditorComponent implements OnInit {
   // Plain @Inputs because Ionic assigns modal componentProps as properties.
   @Input({ required: true }) wishlistId!: string;
   @Input() item?: Item;
+  /** Details already read for a new wish (e.g. from the bookmarklet); filled in like a pasted link. */
+  @Input() prefill?: ScrapeResult;
 
   private readonly api = inject(ApiService);
   private readonly modalCtrl = inject(ModalController);
@@ -113,7 +115,13 @@ export class ItemEditorComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.item) return;
+    if (!this.item) {
+      if (this.prefill) {
+        this.fillEmptyFields(this.prefill);
+        this.result.set(this.prefill);
+      }
+      return;
+    }
     this.form.patchValue({
       title: this.item.title,
       imageUrl: this.item.imageUrl ?? '',

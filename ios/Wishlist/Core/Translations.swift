@@ -139,6 +139,33 @@ nonisolated enum TKey: String, CaseIterable, Sendable {
   case scrapeSourceLinkAddress = "scrape.source.link-address"
   case scrapeSourcePastedText = "scrape.source.pasted-text"
   case scrapeSourceLinkItself = "scrape.source.link-itself"
+  case addTitle = "add.title"
+  case addReading = "add.reading"
+  case addNoDetails = "add.noDetails"
+  case addList = "add.list"
+  case addNoLists = "add.noLists"
+  case addCreateList = "add.createList"
+  case addAdd = "add.add"
+  case addEdit = "add.edit"
+  case addAdded = "add.added"
+  case addOpenList = "add.openList"
+  case addBackToShop = "add.backToShop"
+  case addSetupTitle = "add.setup.title"
+  case addSetupIntro = "add.setup.intro"
+  case addSetupButton = "add.setup.button"
+  case addSetupDesktopTitle = "add.setup.desktopTitle"
+  case addSetupDesktopText = "add.setup.desktopText"
+  case addSetupDragHint = "add.setup.dragHint"
+  case addSetupMobileTitle = "add.setup.mobileTitle"
+  case addSetupStep1 = "add.setup.step1"
+  case addSetupStep2 = "add.setup.step2"
+  case addSetupStep3 = "add.setup.step3"
+  case addSetupStep4 = "add.setup.step4"
+  case addSetupCopy = "add.setup.copy"
+  case addSetupCopied = "add.setup.copied"
+  case addSetupCopyFailed = "add.setup.copyFailed"
+  case addSetupIosApp = "add.setup.iosApp"
+  case addSetupAndroid = "add.setup.android"
   case scrapeMsgNOLINKFOUND = "scrape.msg.NO_LINK_FOUND"
   case scrapeMsgINVALIDURL = "scrape.msg.INVALID_URL"
   case scrapeMsgUNSUPPORTEDPROTOCOL = "scrape.msg.UNSUPPORTED_PROTOCOL"
@@ -371,6 +398,33 @@ nonisolated enum Translations {
     .scrapeSourceLinkAddress: .text("guessed from the link address"),
     .scrapeSourcePastedText: .text("from the pasted text"),
     .scrapeSourceLinkItself: .text("the link itself is a picture"),
+    .addTitle: .text("Add to wishlist"),
+    .addReading: .text("Reading the page …"),
+    .addNoDetails: .text("We couldn't read any details from this page. Add it anyway and fill in the rest."),
+    .addList: .text("Add to"),
+    .addNoLists: .text("Create a wishlist first, then try again."),
+    .addCreateList: .text("Create a wishlist"),
+    .addAdd: .text("Add"),
+    .addEdit: .text("Edit first"),
+    .addAdded: .text("Added to “{title}”"),
+    .addOpenList: .text("Open list"),
+    .addBackToShop: .text("Back to the shop"),
+    .addSetupTitle: .text("Save from any page"),
+    .addSetupIntro: .text("With this bookmark you put the page you are looking at on your wishlist – with title, picture and price as your browser shows them, even from shops that block automatic lookups."),
+    .addSetupButton: .text("Add to wishlist"),
+    .addSetupDesktopTitle: .text("On a computer"),
+    .addSetupDesktopText: .text("Drag the button to your bookmarks bar. On a product page, click the bookmark."),
+    .addSetupDragHint: .text("Drag the button to your bookmarks bar – it works on shop pages, not here."),
+    .addSetupMobileTitle: .text("On iPhone, iPad and Android"),
+    .addSetupStep1: .text("Copy the bookmark code."),
+    .addSetupStep2: .text("Bookmark this page (Safari: Share → Add Bookmark, Chrome: ☆ in the menu)."),
+    .addSetupStep3: .text("Edit the new bookmark: name it “Add to wishlist” and replace its address with the copied code."),
+    .addSetupStep4: .text("On a product page, open your bookmarks and tap it. In Chrome on Android, type the name into the address bar and pick the bookmark."),
+    .addSetupCopy: .text("Copy bookmark code"),
+    .addSetupCopied: .text("Bookmark code copied"),
+    .addSetupCopyFailed: .text("Copying didn't work. Long-press the button and copy the link address instead."),
+    .addSetupIosApp: .text("Using the iPhone or iPad app? Choose Share → Wishlist in Safari or in a shop app instead."),
+    .addSetupAndroid: .text("Installed as an app on Android, WhateverWishlist also shows up in the share menu."),
     .scrapeMsgNOLINKFOUND: .text("We couldn't find a link in what you pasted, so we used the text as the title."),
     .scrapeMsgINVALIDURL: .text("This is not a valid link."),
     .scrapeMsgUNSUPPORTEDPROTOCOL: .text("Only http(s) links are supported."),
@@ -597,6 +651,33 @@ nonisolated enum Translations {
     .scrapeSourceLinkAddress: .text("aus der Linkadresse geraten"),
     .scrapeSourcePastedText: .text("aus dem eingefügten Text"),
     .scrapeSourceLinkItself: .text("der Link selbst ist ein Bild"),
+    .addTitle: .text("Zur Wunschliste hinzufügen"),
+    .addReading: .text("Seite wird gelesen …"),
+    .addNoDetails: .text("Auf dieser Seite haben wir keine Details gefunden. Füge sie trotzdem hinzu und ergänze den Rest."),
+    .addList: .text("Hinzufügen zu"),
+    .addNoLists: .text("Lege zuerst eine Wunschliste an und versuche es dann noch einmal."),
+    .addCreateList: .text("Wunschliste anlegen"),
+    .addAdd: .text("Hinzufügen"),
+    .addEdit: .text("Vorher bearbeiten"),
+    .addAdded: .text("Zu „{title}“ hinzugefügt"),
+    .addOpenList: .text("Liste öffnen"),
+    .addBackToShop: .text("Zurück zum Shop"),
+    .addSetupTitle: .text("Von jeder Seite speichern"),
+    .addSetupIntro: .text("Mit diesem Lesezeichen landet die Seite, die du gerade ansiehst, auf deiner Wunschliste – mit Titel, Bild und Preis so, wie dein Browser sie zeigt, auch bei Shops, die automatische Abfragen blockieren."),
+    .addSetupButton: .text("Auf die Wunschliste"),
+    .addSetupDesktopTitle: .text("Am Computer"),
+    .addSetupDesktopText: .text("Zieh den Button in deine Lesezeichenleiste. Klick das Lesezeichen dann auf einer Produktseite an."),
+    .addSetupDragHint: .text("Zieh den Button in deine Lesezeichenleiste – er funktioniert auf Shop-Seiten, nicht hier."),
+    .addSetupMobileTitle: .text("Auf iPhone, iPad und Android"),
+    .addSetupStep1: .text("Kopiere den Lesezeichen-Code."),
+    .addSetupStep2: .text("Lege für diese Seite ein Lesezeichen an (Safari: Teilen → Lesezeichen hinzufügen, Chrome: ☆ im Menü)."),
+    .addSetupStep3: .text("Bearbeite das neue Lesezeichen: Nenne es „Auf die Wunschliste“ und ersetze die Adresse durch den kopierten Code."),
+    .addSetupStep4: .text("Öffne auf einer Produktseite deine Lesezeichen und tippe es an. In Chrome auf Android gibst du den Namen in die Adressleiste ein und wählst das Lesezeichen aus."),
+    .addSetupCopy: .text("Lesezeichen-Code kopieren"),
+    .addSetupCopied: .text("Lesezeichen-Code kopiert"),
+    .addSetupCopyFailed: .text("Kopieren hat nicht geklappt. Halte den Button gedrückt und kopiere stattdessen die Linkadresse."),
+    .addSetupIosApp: .text("Du nutzt die App auf iPhone oder iPad? Dann wähle in Safari oder einer Shop-App einfach Teilen → Wishlist."),
+    .addSetupAndroid: .text("Als App auf Android installiert, erscheint WhateverWishlist auch im Teilen-Menü."),
     .scrapeMsgNOLINKFOUND: .text("Im eingefügten Text war kein Link, daher haben wir den Text als Titel verwendet."),
     .scrapeMsgINVALIDURL: .text("Das ist kein gültiger Link."),
     .scrapeMsgUNSUPPORTEDPROTOCOL: .text("Es werden nur http(s)-Links unterstützt."),

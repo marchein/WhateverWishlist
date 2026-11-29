@@ -1,0 +1,100 @@
+{
+  // Terminal → Run Task…, or "Tasks: Run Test Task" for the default test task.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev: API + frontend",
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "frontend: serve",
+      "type": "npm",
+      "script": "start",
+      "path": "frontend",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "angular",
+        "pattern": { "regexp": "^$" },
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": "Building|Changes detected",
+          "endsPattern": "Local:|bundle generation (complete|failed)"
+        }
+      }
+    },
+    {
+      "label": "test: everything",
+      "type": "npm",
+      "script": "test",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "test: backend",
+      "type": "npm",
+      "script": "test",
+      "path": "backend",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "test: frontend",
+      "type": "shell",
+      "command": "npm test -- --watch=false",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "lint: frontend",
+      "type": "npm",
+      "script": "lint",
+      "path": "frontend",
+      "problemMatcher": ["$eslint-stylish"]
+    },
+    {
+      "label": "build: production",
+      "type": "npm",
+      "script": "build",
+      "group": "build",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "ios: generate project",
+      "type": "shell",
+      "command": "xcodegen",
+      "options": { "cwd": "${workspaceFolder}/ios" },
+      "problemMatcher": []
+    },
+    {
+      "label": "ios: unit tests",
+      "type": "shell",
+      "command": "xcodebuild test -project Wishlist.xcodeproj -scheme Wishlist -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:WishlistTests",
+      "options": { "cwd": "${workspaceFolder}/ios" },
+      "dependsOn": "ios: generate project",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "ios: share extension tests",
+      "type": "shell",
+      "command": "xcodebuild test -project Wishlist.xcodeproj -scheme Wishlist -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:WishlistTests -only-testing:WishlistUITests/ShareUITests",
+      "options": { "cwd": "${workspaceFolder}/ios" },
+      "dependsOn": "ios: generate project",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "ios: all tests (incl. UI)",
+      "type": "shell",
+      "command": "xcodebuild test -project Wishlist.xcodeproj -scheme Wishlist -destination 'platform=iOS Simulator,name=iPhone 17'",
+      "options": { "cwd": "${workspaceFolder}/ios" },
+      "dependsOn": "ios: generate project",
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -23,19 +23,33 @@ struct WishlistApp: App {
         return
       }
     #endif
-    _model = State(initialValue: AppModel(l10n: l10n))
+    let tokenStore = KeychainTokenStore()
+    tokenStore.share()
+    _model = State(initialValue: AppModel(l10n: l10n, tokenStore: tokenStore))
     imagePipeline = .shared
   }
 
   var body: some Scene {
     WindowGroup {
-      RootView()
+      content
         .environment(model)
         .environment(l10n)
         .environment(\.locale, l10n.locale)
         .environment(\.imagePipeline, imagePipeline)
         .task { await model.refreshUser() }
     }
+  }
+
+  @ViewBuilder private var content: some View {
+    #if DEBUG
+      if let testing = UITestEnvironment.current, let share = testing.share {
+        ShareTestHost(kind: share, defaults: testing.defaults)
+      } else {
+        RootView()
+      }
+    #else
+      RootView()
+    #endif
   }
 }
 

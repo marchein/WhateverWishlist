@@ -96,8 +96,9 @@ export class ApiService {
   }
 
   // Helpers for adding items
-  scrape(input: string) {
-    return this.post<ScrapeResult>('/scrape', { input });
+  /** `page` is a snapshot of the page as the user's browser shows it (see page-capture.ts). */
+  scrape(input: string, page?: { url: string; html: string }) {
+    return this.post<ScrapeResult>('/scrape', page ? { input, page } : { input });
   }
   uploadImage(file: File) {
     const form = new FormData();

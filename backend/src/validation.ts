@@ -106,6 +106,16 @@ export const revertSchema = z.object({
   name: z.string().trim().max(60).optional(),
 });
 
+/** Longest page snapshot accepted from the bookmarklet or the iOS share extension (characters). */
+export const PAGE_SNAPSHOT_MAX_LENGTH = 200_000;
+
 export const scrapeSchema = z.object({
   input: z.string().trim().min(1).max(4000),
+  /** The page as the user's browser shows it; read before (or instead of) loading the link ourselves. */
+  page: z
+    .object({
+      url: z.string().trim().min(1).max(4000),
+      html: z.string().max(PAGE_SNAPSHOT_MAX_LENGTH),
+    })
+    .optional(),
 });

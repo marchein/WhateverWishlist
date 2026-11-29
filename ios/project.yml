@@ -32,6 +32,13 @@ targets:
       - path: Wishlist
         excludes:
           - "**/*.entitlements"
+      # The share sheet's screens, also built into the app so the tests can show and check them.
+      - path: WishlistShare
+        excludes:
+          - ShareViewController.swift
+          - ExtensionPreprocessing.js
+          - Info.plist
+          - "*.entitlements"
     settings:
       base:
         PRODUCT_NAME: Wishlist
@@ -43,6 +50,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_PREVIEWS: YES
         GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - target: WishlistShare
     info:
       path: Wishlist/Info.plist
       properties:
@@ -77,6 +86,65 @@ targets:
         WishlistServerURL: $(WISHLIST_SERVER_URL)
         WishlistWebURL: $(WISHLIST_WEB_URL)
         WishlistURLScheme: $(WISHLIST_URL_SCHEME)
+        # The session token lives in this keychain group so the share extension can use it too.
+        WishlistAppBundleID: $(WISHLIST_BUNDLE_ID)
+        WishlistKeychainGroup: $(AppIdentifierPrefix)$(WISHLIST_BUNDLE_ID).shared
+
+  # "Wishlist" in the share sheet: adds the open Safari page (or a shared link) to a wishlist.
+  # Shares the API client, texts and editor with the app.
+  WishlistShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: WishlistShare
+        excludes:
+          - "**/*.entitlements"
+      - Wishlist/API
+      - Wishlist/Core
+      - path: Wishlist/UI
+        excludes:
+          - Splash.swift
+      - Wishlist/App/AppModel.swift
+      - Wishlist/Features/Editor/ItemEditorView.swift
+      - Wishlist/Resources/Assets.xcassets
+      - Wishlist/Resources/en.lproj
+      - Wishlist/Resources/de.lproj
+    settings:
+      base:
+        PRODUCT_NAME: WishlistShare
+        PRODUCT_BUNDLE_IDENTIFIER: $(WISHLIST_BUNDLE_ID).share
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: WishlistShare/WishlistShare.entitlements
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: WishlistShare/Info.plist
+      properties:
+        CFBundleDisplayName: $(WISHLIST_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        WishlistServerURL: $(WISHLIST_SERVER_URL)
+        WishlistWebURL: $(WISHLIST_WEB_URL)
+        WishlistURLScheme: $(WISHLIST_URL_SCHEME)
+        WishlistAppBundleID: $(WISHLIST_BUNDLE_ID)
+        WishlistKeychainGroup: $(AppIdentifierPrefix)$(WISHLIST_BUNDLE_ID).shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+            # Safari runs this on the open page and hands over what it captured.
+            NSExtensionJavaScriptPreprocessingFile: ExtensionPreprocessing
 
   WishlistTests:
     type: bundle.unit-test

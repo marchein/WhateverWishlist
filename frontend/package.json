@@ -1,6 +1,6 @@
 {
   "name": "frontend",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": "Marc Hein",
   "homepage": "https://hein.cx/",
   "scripts": {
@@ -11,7 +11,8 @@
     "test": "ng test",
     "lint": "ng lint",
     "icons:generate": "node scripts/generate-icons.mjs",
-    "test:icons": "node --test scripts/icons.test.mjs"
+    "test:icons": "node --test scripts/icons.test.mjs",
+    "test:capture": "node --test scripts/page-capture.test.mjs"
   },
   "private": true,
   "dependencies": {

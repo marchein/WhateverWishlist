@@ -18,8 +18,8 @@ export function scrapeRouter(db: DB): Router {
       message: { code: 'RATE_LIMITED', message: 'Too many link lookups, please wait a minute' },
     }),
     async (req, res) => {
-      const { input } = scrapeSchema.parse(req.body);
-      res.json(await scrape(input, config.scraperAcceptLanguage));
+      const { input, page } = scrapeSchema.parse(req.body);
+      res.json(await scrape(input, config.scraperAcceptLanguage, page));
     },
   );
 

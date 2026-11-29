@@ -7,5 +7,9 @@
 		<string>applinks:$(WISHLIST_WEB_HOST)</string>
 		<string>webcredentials:$(WISHLIST_WEB_HOST)</string>
 	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(WISHLIST_BUNDLE_ID).shared</string>
+	</array>
 </dict>
 </plist>

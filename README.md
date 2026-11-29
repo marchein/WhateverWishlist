@@ -390,4 +390,19 @@ chooses whether followers keep the list (their start page then points to the new
 Removing a follower does not revoke the link itself; regenerate it to do that.
 
 Shop-link import supports common product metadata, with manual entry when a shop blocks access.
+
+## Save from any page
+
+Logged-in users find **Save from any page** (bookmarks icon on the start page, `/add`). It offers a
+bookmarklet: tapped on a product page, it opens `/add` in a new tab with the page's address and the
+parts of the page the scraper reads (title, meta tags, JSON-LD, product markup, at most 100 000
+characters). The details therefore come from what the user's own browser shows, including shops that
+block the server. The user picks a list (the last one used is preselected) and adds the wish with one
+tap or opens the editor first. Captured pages stay in the browser tab until they are sent to
+`POST /api/scrape` (`page: { url, html }`); the server only loads the shop itself for missing details.
+
+- **Computer:** drag the button into the bookmarks bar.
+- **iPhone, iPad, Android:** copy the code, bookmark any page and replace the bookmark's address with it.
+- **iOS app:** Share → Wishlist in Safari or any shop app does the same natively (see [ios/README.md](ios/README.md#share-extension)).
+- **Android:** the installed web app appears in the share menu (`share_target` in the manifest).
 Messenger previews include list details and an image, never purchase information.
