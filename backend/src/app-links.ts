@@ -57,9 +57,16 @@ export function publicOrigin(req: Request, publicUrl: string | undefined): strin
   return publicUrl ?? `${req.protocol}://${req.get('host')}`;
 }
 
+/** Smart App Banner for a page; on share links "Open" lands on that list. Empty without an App Store ID. */
+export function smartBannerFor(req: Request, ios: IosAppConfig, publicUrl: string | undefined, token?: string) {
+  const appArgument =
+    token && SHARE_TOKEN_PATTERN.test(token) ? `${publicOrigin(req, publicUrl)}/s/${token}` : undefined;
+  return smartBannerTag(ios.appStoreId, appArgument);
+}
+
 /**
- * `GET /.well-known/apple-app-site-association` and `GET /api/app/banner[?token=…]`, the latter
- * included into index.html by nginx (SSI) because Safari only reads the banner tag on page load.
+ * `GET /.well-known/apple-app-site-association` and `GET /api/app/banner[?token=…]`. The server adds the
+ * banner to index.html itself (frontend.ts); the endpoint remains for the deprecated nginx web image.
  */
 export function appLinksRouter(ios: IosAppConfig, publicUrl: string | undefined): Router {
   const router = Router();
@@ -75,9 +82,7 @@ export function appLinksRouter(ios: IosAppConfig, publicUrl: string | undefined)
 
   router.get('/api/app/banner', (req, res) => {
     const token = typeof req.query.token === 'string' ? req.query.token : undefined;
-    const appArgument =
-      token && SHARE_TOKEN_PATTERN.test(token) ? `${publicOrigin(req, publicUrl)}/s/${token}` : undefined;
-    res.type('html').set('Cache-Control', 'no-store').send(smartBannerTag(ios.appStoreId, appArgument));
+    res.type('html').set('Cache-Control', 'no-store').send(smartBannerFor(req, ios, publicUrl, token));
   });
 
   return router;

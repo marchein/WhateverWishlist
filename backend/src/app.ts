@@ -6,6 +6,7 @@ import { appLinksRouter } from './app-links.js';
 import { config } from './config.js';
 import type { DB } from './db.js';
 import { errorHandler, notFound } from './errors.js';
+import { frontendRouter } from './frontend.js';
 import { authRouter } from './routes/auth.js';
 import { imageCacheRouter } from './routes/image-cache.js';
 import { scrapeRouter } from './routes/scrape.js';
@@ -14,10 +15,14 @@ import { uploadsRouter } from './routes/uploads.js';
 import { wishlistsRouter } from './routes/wishlists.js';
 import { version } from './version.js';
 
-export function createApp(db: DB) {
+export function createApp(db: DB, { webDir = config.webDir }: { webDir?: string } = {}) {
   const app = express();
   app.set('trust proxy', config.trustProxy);
   app.disable('x-powered-by');
+
+  // All-in-one image: the web app comes from the same server. Mounted before helmet, whose
+  // Content-Security-Policy is meant for API responses, not for the app's pages.
+  if (webDir) app.use(frontendRouter({ dir: webDir, db, ios: config.ios, publicUrl: config.publicUrl }));
 
   // Images are loaded by the frontend from a different origin, so allow cross-origin embedding.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));

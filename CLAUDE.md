@@ -1,7 +1,8 @@
 # WhateverWishlist
 
 Monorepo: `backend/` (API), `frontend/` (Angular), `ios/` (Xcode app), `scripts/` (version sync).
-Node 24 (`.nvmrc`). Images are published to `ghcr.io/marchein/whateverwishlist-{api,web}`.
+Node 24 (`.nvmrc`). Images are published to `ghcr.io/marchein/whateverwishlist` (all-in-one: the API
+serves the web app when `WEB_DIR` is set; root `Dockerfile`) and, deprecated, `ghcr.io/marchein/whateverwishlist-{api,web}`.
 
 ## Shared agent instructions
 
