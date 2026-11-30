@@ -48,6 +48,8 @@ export const config = {
   trustProxy: parseTrustProxy(env.TRUST_PROXY),
   /** Public origin used for absolute URLs in link previews; derived from the request when unset. */
   publicUrl: env.PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined,
+  /** The built web app to serve alongside the API (all-in-one image); unset when something else serves it. */
+  webDir: env.WEB_DIR?.trim() || undefined,
   /** iOS app for Universal Links, shared passwords and the Smart App Banner (all off when unset). */
   ios: parseIosAppConfig(env),
   scraperAcceptLanguage: env.SCRAPER_ACCEPT_LANGUAGE ?? 'de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7',

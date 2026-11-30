@@ -1,0 +1,35 @@
+# DEPRECATED: separate containers, "api" (Node backend + SQLite) and "web" (nginx serving the app and
+# proxying /api + /uploads). Still published, but docker-compose.yml (one container) is recommended.
+# Use with: docker compose -f docker-compose.split.yml up -d
+# Settings come from .env next to this file – see .env.example (here TRUST_PROXY=2 behind an HTTPS proxy).
+# "latest" is the newest release; pin a version (e.g. :1.4.1) on both images to stay on it or to roll back.
+# Same project and volume as docker-compose.yml, so switching keeps all data.
+name: wishlist
+
+services:
+  api:
+    image: ghcr.io/marchein/whateverwishlist-api:latest
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Fixed paths inside the container; the data volume holds the database and uploads.
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_FILE: /app/data/wishlist.db
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - data:/app/data
+
+  web:
+    image: ghcr.io/marchein/whateverwishlist-web:latest
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WISHLIST_PORT:-8080}:8080"
+
+volumes:
+  data:

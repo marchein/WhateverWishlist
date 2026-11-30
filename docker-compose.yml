@@ -1,32 +1,25 @@
-# Wishlist stack: "api" (Node backend + SQLite) and "web" (nginx serving the app and proxying /api + /uploads).
+# Wishlist: one container with the web app, the API, the SQLite database and uploads.
 # Settings come from .env next to this file – see .env.example. "latest" is the newest release;
-# pin a version (e.g. :1.0.0) on both images to stay on it or to roll back.
+# pin a version (e.g. :1.5.0) to stay on it or to roll back.
 name: wishlist
 
 services:
-  api:
-    image: ghcr.io/marchein/wishlist-api:latest
-    build: ./backend
+  app:
+    image: ghcr.io/marchein/whateverwishlist:latest
+    build: .
     restart: unless-stopped
     env_file: .env
     environment:
-      # Fixed paths inside the container; the data volume holds the database and uploads.
+      # Fixed paths inside the container; the data volume holds the database, uploads and image cache.
       NODE_ENV: production
-      PORT: "3000"
+      PORT: "8080"
       DATABASE_FILE: /app/data/wishlist.db
       UPLOAD_DIR: /app/data/uploads
-    volumes:
-      - data:/app/data
-
-  web:
-    image: ghcr.io/marchein/wishlist-web:latest
-    build: ./frontend
-    restart: unless-stopped
-    depends_on:
-      api:
-        condition: service_healthy
+      WEB_DIR: /app/web
     ports:
       - "${WISHLIST_PORT:-8080}:8080"
+    volumes:
+      - data:/app/data
 
 volumes:
   data:

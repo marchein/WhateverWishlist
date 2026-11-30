@@ -1,6 +1,10 @@
-# Builds and publishes both images to GitHub Container Registry when a version tag (v1.2.3) is pushed:
-#   ghcr.io/<owner>/<repo>-api and ghcr.io/<owner>/<repo>-web
+# Builds and publishes the images to GitHub Container Registry when a version tag (v1.2.3) is pushed:
+#   ghcr.io/<owner>/<repo>       all-in-one: web app + API in one container (recommended)
+#   ghcr.io/<owner>/<repo>-api   } separate containers, deprecated but still published
+#   ghcr.io/<owner>/<repo>-web   }
 #   tagged 1.2.3, 1.2, 1, latest and sha-<commit>
+# A manual run builds sha-<commit> previews of all three. With "version" set, it publishes only the
+# all-in-one image under that existing release version (it must match the package versions).
 name: Docker images
 
 on:
@@ -8,6 +12,11 @@ on:
     branches: ['**']
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Publish the all-in-one image as this release (e.g. 1.4.1); empty = preview build'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -22,7 +31,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Verify package versions match the release tag
         env:
-          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || (inputs.version && format('v{0}', inputs.version)) || '' }}
         run: npm run version:check -- "$RELEASE_TAG"
       - name: Version synchronization tests
         run: npm run test:version
@@ -38,6 +47,27 @@ jobs:
         run: npm run build
       - name: Development frontend build
         run: npm run build --prefix frontend -- --configuration development
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the all-in-one image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: whateverwishlist:ci
+          cache-from: type=gha,scope=all-in-one
+      - name: Smoke-test the all-in-one image
+        run: |
+          docker run -d --name wishlist -p 8080:8080 \
+            -e JWT_SECRET=ci-only-secret-that-is-long-enough-1234567 whateverwishlist:ci
+          for attempt in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/api/health && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/api/health
+          curl -fsS http://127.0.0.1:8080/wishlists | grep -q '<app-root'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/nope)" = 404
+          docker inspect --format '{{.State.Health.Status}}' wishlist
+          docker logs wishlist
 
   publish:
     needs: test
@@ -48,11 +78,8 @@ jobs:
       packages: write
     strategy:
       matrix:
-        include:
-          - image: api
-            context: backend
-          - image: web
-            context: frontend
+        # A manual run with a version only (re)publishes the all-in-one image.
+        include: ${{ fromJSON(inputs.version && '[{"suffix":"","context":".","scope":"all-in-one"}]' || '[{"suffix":"","context":".","scope":"all-in-one"},{"suffix":"-api","context":"backend","scope":"api"},{"suffix":"-web","context":"frontend","scope":"web"}]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v3
@@ -65,14 +92,14 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}-${{ matrix.image }}
-          # "latest" only moves on version tags, never on manual runs.
+          images: ghcr.io/${{ github.repository }}${{ matrix.suffix }}
+          # "latest" only moves for releases (version tags, or a manual run with a version).
           flavor: latest=false
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=semver,pattern={{version}},value=${{ inputs.version && format('v{0}', inputs.version) || '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.version && format('v{0}', inputs.version) || '' }}
+            type=semver,pattern={{major}},value=${{ inputs.version && format('v{0}', inputs.version) || '' }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') || inputs.version != '' }}
             type=sha
       - uses: docker/build-push-action@v6
         with:
@@ -81,5 +108,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          cache-from: type=gha,scope=${{ matrix.scope }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.scope }}

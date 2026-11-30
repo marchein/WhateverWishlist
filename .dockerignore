@@ -1,0 +1,15 @@
+# Context of the all-in-one image (Dockerfile in this directory).
+**/node_modules
+**/.DS_Store
+.git
+.github
+.claude
+.vscode
+.env
+ios
+scripts
+backend/data
+backend/dist
+frontend/www
+frontend/.angular
+frontend/coverage

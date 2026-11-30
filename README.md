@@ -32,8 +32,8 @@ The server only needs the Compose file and configuration, not the source code.
 
 ```bash
 mkdir -p ~/wishlist && cd ~/wishlist
-curl -fsSLO https://raw.githubusercontent.com/marchein/wishlist/main/docker-compose.yml
-curl -fsSL -o .env https://raw.githubusercontent.com/marchein/wishlist/main/.env.example
+curl -fsSLO https://raw.githubusercontent.com/marchein/WhateverWishlist/main/docker-compose.yml
+curl -fsSL -o .env https://raw.githubusercontent.com/marchein/WhateverWishlist/main/.env.example
 openssl rand -base64 48
 nano .env
 ```
@@ -46,7 +46,7 @@ Never commit the real `.env`.
 | `JWT_SECRET` | Required; at least 32 characters. Keep it stable: changing it signs everyone out. |
 | `PUBLIC_URL` | Public origin, e.g. `https://wishlist.example.com`; used in messenger previews. |
 | `WISHLIST_PORT` | Host binding; use `127.0.0.1:8080` with a reverse proxy on the same host. |
-| `TRUST_PROXY` | `2` for web container + HTTPS proxy; `1` when only the web container is in front of the API. |
+| `TRUST_PROXY` | Number of proxies in front of the container: `1` behind your HTTPS proxy, empty without one. The [separate containers](#separate-containers-deprecated) need one more (`2`). |
 | `CORS_ORIGINS` | Additional allowed origins; usually empty because the web app is served from the same origin. |
 | `SCRAPER_ACCEPT_LANGUAGE` | Language requested from shops when reading product pages. |
 | `IMAGE_CACHE_DIR` | Directory to store cached images; default `data/image-cache`. Relative to the data volume. |
@@ -65,12 +65,8 @@ docker compose ps
 docker compose logs --tail=100
 ```
 
-Both services should become healthy:
-
-| Service | Image | Responsibility |
-| --- | --- | --- |
-| `web` | `ghcr.io/marchein/wishlist-web:latest` | Serves the frontend and proxies API requests; host port 8080. |
-| `api` | `ghcr.io/marchein/wishlist-api:latest` | Backend, SQLite database and uploads; not exposed directly. |
+The `app` service should become healthy. It runs `ghcr.io/marchein/whateverwishlist:latest`, a single
+container with the web app, the API, the SQLite database and uploads, on host port 8080.
 
 For example, put this behind [Caddy](https://caddyserver.com), which handles HTTPS certificates:
 
@@ -84,7 +80,38 @@ Open your public address and create an account. Check `/api/health` for backend 
 or **App status** (`/status`) for the installed frontend version and connected backend version/address.
 
 For a local, non-HTTPS trial, set `WISHLIST_PORT=8080`, `PUBLIC_URL=http://localhost:8080`
-and `TRUST_PROXY=1`, then open `http://localhost:8080`.
+and leave `TRUST_PROXY` empty, then open `http://localhost:8080`.
+
+### Separate containers (deprecated)
+
+Until 1.4.0, Wishlist ran as two containers: `api` (backend) and `web` (nginx). Both images are still
+published with every release, so existing installations keep working, but they will be dropped in a
+future major version. [docker-compose.split.yml](docker-compose.split.yml) describes that setup
+(`docker compose -f docker-compose.split.yml …`); there `TRUST_PROXY=2` behind an HTTPS proxy.
+
+| Setup | Images | Host port |
+| --- | --- | --- |
+| One container (recommended) | `ghcr.io/marchein/whateverwishlist` | 8080 |
+| Separate containers (deprecated) | `ghcr.io/marchein/whateverwishlist-api` + `-web` | 8080 |
+
+Older Compose files referred to `ghcr.io/marchein/wishlist-api`/`-web`, the names from before the
+repository was renamed. Those images no longer receive updates; switch to one of the setups above.
+
+### Switch to the single container
+
+Both setups use the same Compose project and data volume (`wishlist_data`), so nothing has to be copied.
+Make a [backup](#back-up-and-restore) first, then in your deployment directory:
+
+```bash
+docker compose down
+curl -fsSLO https://raw.githubusercontent.com/marchein/WhateverWishlist/main/docker-compose.yml
+nano .env   # TRUST_PROXY: 2 → 1 (one proxy fewer in front of the server)
+docker compose pull
+docker compose up -d --no-build --remove-orphans
+```
+
+Your reverse proxy keeps pointing to port 8080. Commands that used the `api` service now use `app`.
+To go back, run `docker compose down`, restore your previous Compose file and set `TRUST_PROXY=2` again.
 
 ## Update or roll back
 
@@ -101,8 +128,8 @@ Then reload the web app and check **App status**. Installed home-screen apps loa
 from the server as well.
 
 - `latest` follows the newest tagged release.
-- To pin or roll back, change **both** image tags in [docker-compose.yml](docker-compose.yml)
-  to the same release, e.g. `:1.0.3`, then run the commands above.
+- To pin or roll back, change the image tag in [docker-compose.yml](docker-compose.yml) to a release,
+  e.g. `:1.4.1`, then run the commands above. (Separate containers: change both tags to the same release.)
 - Database migrations run automatically. Rolling back an image does not reverse migrations;
   restore the matching pre-upgrade backup if an older release cannot use the upgraded database.
 - `docker compose down` stops the stack without deleting data. **Do not use `down -v`** unless
@@ -110,13 +137,14 @@ from the server as well.
 
 ## Command-line administration
 
-These are **local operator commands**, not public HTTP endpoints. Anyone able to run commands in the API
+These are **local operator commands**, not public HTTP endpoints. Anyone able to run commands in the
 container already has administrative access to the database. Run these from your deployment directory.
+With the [separate containers](#separate-containers-deprecated), use the `api` service instead of `app`.
 
 ### List every user and their wishlists
 
 ```bash
-docker compose exec -T api node dist/admin-cli.js users
+docker compose exec -T app node dist/admin-cli.js users
 ```
 
 The JSON output includes each user's ID, email, display name and creation time, with all their wishlists
@@ -127,7 +155,7 @@ Treat the output as personal data.
 ### Reset a user's password
 
 ```bash
-docker compose exec api node dist/admin-cli.js reset-password person@example.com
+docker compose exec app node dist/admin-cli.js reset-password person@example.com
 ```
 
 Enter the new password twice at the **hidden prompt**. Email lookup is case-insensitive.
@@ -142,7 +170,7 @@ A successful reset:
 For automation, supply exactly one password line through stdin from a protected secret source:
 
 ```bash
-docker compose exec -T api node dist/admin-cli.js reset-password person@example.com --stdin < /secure/path/new-password.txt
+docker compose exec -T app node dist/admin-cli.js reset-password person@example.com --stdin < /secure/path/new-password.txt
 ```
 
 The final newline is optional. Do not put passwords in command arguments, shell history or committed
@@ -156,7 +184,7 @@ already exist; the CLI will not silently create an empty one.
 ### Cache external images locally
 
 ```bash
-docker compose exec -T api node dist/admin-cli.js cache-images
+docker compose exec -T app node dist/admin-cli.js cache-images
 ```
 
 Downloads and optimizes all external images from product shops and caches them on your server.
@@ -182,7 +210,7 @@ npm run admin --prefix backend -- cache-images
 ### Show all available commands
 
 ```bash
-docker compose exec -T api node dist/admin-cli.js --help
+docker compose exec -T app node dist/admin-cli.js --help
 ```
 
 Available commands: `users`, `reset-password <email> [--stdin]` and `cache-images`.
@@ -193,7 +221,7 @@ The image recovery tool below is a separate script.
 If items have cache URLs (`/_cache/<hash>`) instead of original URLs in the database, run the recovery tool:
 
 ```bash
-docker compose exec api node dist/admin-recover-images.js
+docker compose exec app node dist/admin-recover-images.js
 ```
 
 This interactive tool asks for input, so run it **without** `-T`. It guides you through:
@@ -224,21 +252,21 @@ If you override the Compose project name, adjust the volume name below.
 Stop API writes while archiving the entire volume, including SQLite's WAL files:
 
 ```bash
-docker compose stop api
+docker compose stop app
 docker run --rm -v wishlist_data:/data:ro -v "$PWD:/backup" alpine \
   tar czf /backup/wishlist-$(date +%F).tgz -C /data .
-docker compose start api
+docker compose start app
 ```
 
 Keep the archive and a secure copy of `.env` off the server. They contain private data and secrets.
-If archiving fails, restart the API before troubleshooting.
+If archiving fails, start the container again before troubleshooting.
 
-To restore, stop the API, prepare an **empty** data volume, and extract the chosen archive:
+To restore, stop the container, prepare an **empty** data volume, and extract the chosen archive:
 
 ```bash
 docker run --rm -v wishlist_data:/data -v "$PWD:/backup:ro" alpine \
   tar xzf /backup/wishlist-YYYY-MM-DD.tgz -C /data
-docker compose start api
+docker compose start app
 ```
 
 Verify health, account access and uploads after restoring. Do not extract an old backup over a live database.
@@ -322,10 +350,11 @@ docker compose up -d --no-build
 ## Build and publish on GitHub
 
 The [Docker images workflow](.github/workflows/docker.yml) runs tests, frontend lint, production
-builds and a development frontend build on every branch push and release-tag push.
-Pull request events do not trigger a separate run, avoiding duplicate checks for branch pushes.
-It publishes backend and frontend images for `linux/amd64` and `linux/arm64` only when a
-`vMAJOR.MINOR.PATCH` tag is pushed or the workflow is run manually.
+builds, a development frontend build and a smoke test of the all-in-one image on every branch push and
+release-tag push. Pull request events do not trigger a separate run, avoiding duplicate checks for branch
+pushes. It publishes the all-in-one image and the deprecated backend and frontend images for
+`linux/amd64` and `linux/arm64` only when a `vMAJOR.MINOR.PATCH` tag is pushed or the workflow is run
+manually.
 It uses the built-in `GITHUB_TOKEN` with package-write permission; no registry secret is needed.
 
 After committing the changes intended for the release, prepare the next version:
@@ -349,8 +378,9 @@ that does not match them. Both the frontend and backend report their own package
 In GitHub, watch **Actions → Docker images**. A successful tagged run publishes:
 
 ```text
-ghcr.io/marchein/wishlist-api:1.0.4  :1.0  :1  :latest  :sha-<commit>
-ghcr.io/marchein/wishlist-web:1.0.4  :1.0  :1  :latest  :sha-<commit>
+ghcr.io/marchein/whateverwishlist:1.0.4      :1.0  :1  :latest  :sha-<commit>
+ghcr.io/marchein/whateverwishlist-api:1.0.4  :1.0  :1  :latest  :sha-<commit>   (deprecated)
+ghcr.io/marchein/whateverwishlist-web:1.0.4  :1.0  :1  :latest  :sha-<commit>   (deprecated)
 ```
 
 New GHCR packages may be private. Make them public in their package settings or authenticate on the
@@ -358,8 +388,12 @@ deployment host as described above. For forks, the workflow uses your repository
 update the Compose image names accordingly.
 
 For an untagged preview build, use **Actions → Docker images → Run workflow** on the desired branch.
-Manual runs publish `sha-<commit>` images but **do not update `latest`**. Pin both Compose images to
-that SHA tag to test them. Use a new version/tag for a release; do not move an existing release tag.
+Manual runs publish `sha-<commit>` images but **do not update `latest`**. Pin the Compose image to
+that SHA tag to test it. Use a new version/tag for a release; do not move an existing release tag.
+
+To publish the all-in-one image for a release that was tagged before it existed, run the workflow on
+`main` with **version** set (e.g. `1.4.1`). That version must match the package versions; only the
+all-in-one image is published, with the release tags and `latest`.
 
 ## Install as an app
 
