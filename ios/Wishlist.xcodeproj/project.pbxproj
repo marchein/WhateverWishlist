@@ -18,6 +18,7 @@
 		2BBE07A1D6078A3A94E2C01F /* ShareModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6564CC3F36A5486363B592E /* ShareModel.swift */; };
 		2D1D1B818EEBF9868E6137A1 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED7BC983E244B890AF3D756 /* Keychain.swift */; };
 		2FA9A624AF99A30D05D296DE /* GuestUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1698B0BF023BB6555439FC0 /* GuestUITests.swift */; };
+		31002478F9C203EE1719200D /* MoveTargetSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8746485A5B5D4C29BC76802F /* MoveTargetSheet.swift */; };
 		3292FDFCEAF85F1C999DC05B /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 176804E92A9045B9BDB56063 /* ShareViewController.swift */; };
 		3D60B1EAB8D11AA673745FB1 /* ShareTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9C911C047511B1606437B4 /* ShareTests.swift */; };
 		4B665AA1B357C245D992B56B /* RemoteImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5BB702D919D67EB033A83EA /* RemoteImage.swift */; };
@@ -30,6 +31,7 @@
 		6084D664CEA97FBE3530CC4D /* ImagePreparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DAA23E678E15E6A9A0572E7 /* ImagePreparer.swift */; };
 		641E3616792A13861B73C1EC /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9843E51D9F3DE007B7515A /* Components.swift */; };
 		665E4245FDAFBE05BE188B74 /* StatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17DFAAD9DA35E0ADBF7223BF /* StatusView.swift */; };
+		68C7EEFE1221365587AA38CF /* MoveTargetSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8746485A5B5D4C29BC76802F /* MoveTargetSheet.swift */; };
 		69551A97A82E8285198DFF4A /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34D06EFA6E62EE5CAF18D43B /* APIClient.swift */; };
 		6F29C8B95FA5E53AC0D78826 /* DeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 961A6C8E1B141F7B9F71062B /* DeepLink.swift */; };
 		7274E0255C2D477D4C759B1F /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99B2364B3C8B82A382A2FCCC /* Glass.swift */; };
@@ -134,6 +136,7 @@
 		74EA98E5EE6BF5FB5925CEEF /* AppStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStrings.swift; sourceTree = "<group>"; };
 		78D34C961AB9452C7EA6AD27 /* WishlistApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishlistApp.swift; sourceTree = "<group>"; };
 		8479D99ABA772966706069AC /* ShareUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareUITests.swift; sourceTree = "<group>"; };
+		8746485A5B5D4C29BC76802F /* MoveTargetSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveTargetSheet.swift; sourceTree = "<group>"; };
 		879F818ED921EFBA5940FEF8 /* SharedWishlistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWishlistView.swift; sourceTree = "<group>"; };
 		88D3E2C942EBDDE09CB48EA7 /* ExtensionPreprocessing.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = ExtensionPreprocessing.js; sourceTree = "<group>"; };
 		89AED85ED0C07C9C99D354E2 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
@@ -260,6 +263,7 @@
 			isa = PBXGroup;
 			children = (
 				65DF6C6407F39706EB9B3007 /* ItemEditorView.swift */,
+				8746485A5B5D4C29BC76802F /* MoveTargetSheet.swift */,
 			);
 			path = Editor;
 			sourceTree = "<group>";
@@ -554,6 +558,7 @@
 				8B831CFE02F309CC900DED8E /* L10n.swift in Sources */,
 				C715AA7FA7B5BB40D00EB55C /* LoginView.swift in Sources */,
 				D215E8F94AF65AAA7810C18E /* Models.swift in Sources */,
+				31002478F9C203EE1719200D /* MoveTargetSheet.swift in Sources */,
 				5754DF854C72E3EACB4907F9 /* OwnerWishlistView.swift in Sources */,
 				9CD88A48279879F1D23D5CF1 /* RemoteImage.swift in Sources */,
 				E8FA2E63E2A1581CA9EA9675 /* ShareModel.swift in Sources */,
@@ -587,6 +592,7 @@
 				78332FE446237A79E50F05E8 /* Keychain.swift in Sources */,
 				E92C855D5B5D9699AB679CC5 /* L10n.swift in Sources */,
 				4C5A9EC02AA96770051D64E2 /* Models.swift in Sources */,
+				68C7EEFE1221365587AA38CF /* MoveTargetSheet.swift in Sources */,
 				4B665AA1B357C245D992B56B /* RemoteImage.swift in Sources */,
 				2BBE07A1D6078A3A94E2C01F /* ShareModel.swift in Sources */,
 				D593AEEF3F407AD2B6F5D238 /* ShareView.swift in Sources */,

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# All-in-one image: the Node server runs the API and serves the web app on one port.
+# The Node server runs the API and serves the web app on one port.
 # Build from the repository root: docker build -t whateverwishlist .
 
 # The compiled web app is static files, so build it once on the native platform.

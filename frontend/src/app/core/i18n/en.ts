@@ -98,6 +98,22 @@ export const en = {
   'detail.delete.header': 'Delete this wishlist?',
   'detail.delete.message': 'All wishes and the share link will be gone for good.',
 
+  'select.start': 'Select',
+  'select.all': 'Select all',
+  'select.none': 'Deselect all',
+  'select.count': '{count} selected',
+
+  'links.open': 'Open shop page: {title}',
+  'links.choose': 'Which link do you want to open?',
+
+  'move.action': 'Move',
+  'move.toOtherList': 'Move to another list',
+  'move.header': { one: 'Move {count} wish', other: 'Move {count} wishes' },
+  'move.hint': 'Choose a list. If someone already marked a wish as bought, that stays with the wish.',
+  'move.empty': "You don't have another wishlist yet. Create one here:",
+  'move.newPlaceholder': 'e.g. Birthday',
+  'move.done': { one: '{count} wish moved to “{title}”.', other: '{count} wishes moved to “{title}”.' },
+
   'editor.newTitle': 'New wish',
   'editor.editTitle': 'Edit wish',
   'editor.paste.label': 'Paste a link',
@@ -256,6 +272,7 @@ export const en = {
   'errors.PURCHASE_NOT_FOUND': 'This purchase no longer exists.',
   'errors.FOLLOWER_NOT_FOUND': 'This person no longer follows the list.',
   'errors.OWN_WISHLIST': 'This is your own wishlist – no peeking at what was bought!',
+  'errors.SAME_WISHLIST': 'The wishes are already on this list.',
   'errors.NAME_REQUIRED': 'Please tell us your name.',
   'errors.ALREADY_BOUGHT': 'This wish has already been bought.',
   'errors.NOT_ENOUGH_REMAINING': 'Only {remaining} still needed.',

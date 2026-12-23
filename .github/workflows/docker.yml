@@ -1,10 +1,8 @@
-# Builds and publishes the images to GitHub Container Registry when a version tag (v1.2.3) is pushed:
-#   ghcr.io/<owner>/<repo>       all-in-one: web app + API in one container (recommended)
-#   ghcr.io/<owner>/<repo>-api   } separate containers, deprecated but still published
-#   ghcr.io/<owner>/<repo>-web   }
-#   tagged 1.2.3, 1.2, 1, latest and sha-<commit>
-# A manual run builds sha-<commit> previews of all three. With "version" set, it publishes only the
-# all-in-one image under that existing release version (it must match the package versions).
+# Builds and publishes the image (web app + API in one container) to GitHub Container Registry when a
+# version tag (v1.2.3) is pushed:
+#   ghcr.io/<owner>/<repo>   tagged 1.2.3, 1.2, 1, latest and sha-<commit>
+# A manual run builds a sha-<commit> preview. With "version" set, it publishes the image again under that
+# existing release version (it must match the package versions).
 name: Docker images
 
 on:
@@ -14,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Publish the all-in-one image as this release (e.g. 1.4.1); empty = preview build'
+        description: 'Publish the image as this release (e.g. 1.5.0); empty = preview build'
         required: false
         default: ''
 
@@ -48,14 +46,14 @@ jobs:
       - name: Development frontend build
         run: npm run build --prefix frontend -- --configuration development
       - uses: docker/setup-buildx-action@v4
-      - name: Build the all-in-one image
+      - name: Build the image
         uses: docker/build-push-action@v7
         with:
           context: .
           load: true
           tags: whateverwishlist:ci
           cache-from: type=gha,scope=all-in-one
-      - name: Smoke-test the all-in-one image
+      - name: Smoke-test the image
         run: |
           docker run -d --name wishlist -p 8080:8080 \
             -e JWT_SECRET=ci-only-secret-that-is-long-enough-1234567 whateverwishlist:ci
@@ -76,10 +74,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    strategy:
-      matrix:
-        # A manual run with a version only (re)publishes the all-in-one image.
-        include: ${{ fromJSON(inputs.version && '[{"suffix":"","context":".","scope":"all-in-one"}]' || '[{"suffix":"","context":".","scope":"all-in-one"},{"suffix":"-api","context":"backend","scope":"api"},{"suffix":"-web","context":"frontend","scope":"web"}]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v4
@@ -92,7 +86,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}${{ matrix.suffix }}
+          images: ghcr.io/${{ github.repository }}
           # "latest" only moves for releases (version tags, or a manual run with a version).
           flavor: latest=false
           tags: |
@@ -103,10 +97,10 @@ jobs:
             type=sha
       - uses: docker/build-push-action@v7
         with:
-          context: ${{ matrix.context }}
+          context: .
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.scope }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.scope }}
+          cache-from: type=gha,scope=all-in-one
+          cache-to: type=gha,mode=max,scope=all-in-one

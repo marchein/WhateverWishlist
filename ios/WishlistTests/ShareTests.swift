@@ -157,4 +157,18 @@ private func appShare(url: String, text: String?) -> NSExtensionItem {
     await model.start(items: [safariPage(title: "Second")])
     #expect(model.title == "First")
   }
+
+  @Test func movesWishesBetweenOwnLists() async throws {
+    let api = makeApp().api
+    let target = try await api.createWishlist(WishlistInput(title: "Birthday", description: nil, eventDate: nil))
+    #expect(try await api.moveItems(wishlistID: "list-christmas", itemIDs: ["item-book", "item-socks"], to: target.id) == 2)
+    #expect(try await api.getWishlist(id: "list-christmas").items.map(\.id) == ["item-cups"])
+    let moved = try await api.getWishlist(id: target.id).items
+    #expect(moved.map(\.id) == ["item-book", "item-socks"])
+    #expect(moved.allSatisfy { $0.wishlistId == target.id && $0.purchases == nil })
+    await #expect(throws: APIError.self) {
+      try await api.moveItems(wishlistID: "list-christmas", itemIDs: ["item-cups", "item-book"], to: target.id)
+    }
+    #expect(try await api.getWishlist(id: "list-christmas").items.map(\.id) == ["item-cups"])
+  }
 }

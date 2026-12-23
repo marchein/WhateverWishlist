@@ -2,12 +2,13 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { requireAuth } from '../auth.js';
 import type { DB } from '../db.js';
-import { notFound } from '../errors.js';
+import { HttpError, notFound } from '../errors.js';
 import { now, toFollowedWishlistDto, toItemDto, toWishlistDto, type ItemRow, type WishlistRow } from '../models.js';
 import { imageCache } from '../services/image-cache.js';
 import {
   createItemSchema,
   createWishlistSchema,
+  moveItemsSchema,
   regenerateShareTokenSchema,
   updateItemSchema,
   updateWishlistSchema,
@@ -198,6 +199,28 @@ export function wishlistsRouter(db: DB): Router {
     ).run(row);
     touchWishlist(wishlist.id);
     res.status(201).json(await toItemDto(row, imageCache));
+  });
+
+  // Moves one or more wishes to another list of the same owner, all or nothing. Purchases belong to the wish
+  // and move along, so guests of the new list see what was already bought; the owner learns nothing about it.
+  router.post('/:id/items/move', (req, res) => {
+    const source = getOwnedWishlist(req.params.id, req.user!.id);
+    const input = moveItemsSchema.parse(req.body);
+    const target = getOwnedWishlist(input.targetWishlistId, req.user!.id);
+    if (target.id === source.id) {
+      throw new HttpError(400, 'SAME_WISHLIST', 'The wishes are already on this wishlist');
+    }
+    const itemIds = [...new Set(input.itemIds)];
+    db.transaction(() => {
+      const move = db.prepare('UPDATE items SET wishlist_id = ?, updated_at = ? WHERE id = ? AND wishlist_id = ?');
+      const timestamp = now();
+      for (const itemId of itemIds) {
+        if (move.run(target.id, timestamp, itemId, source.id).changes === 0) throw notFound('Item');
+      }
+      touchWishlist(source.id);
+      touchWishlist(target.id);
+    })();
+    res.json({ moved: itemIds.length });
   });
 
   router.patch('/:id/items/:itemId', async (req, res) => {

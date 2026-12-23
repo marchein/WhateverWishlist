@@ -65,10 +65,9 @@ export function smartBannerFor(req: Request, ios: IosAppConfig, publicUrl: strin
 }
 
 /**
- * `GET /.well-known/apple-app-site-association` and `GET /api/app/banner[?token=…]`. The server adds the
- * banner to index.html itself (frontend.ts); the endpoint remains for the deprecated nginx web image.
+ * `GET /.well-known/apple-app-site-association`. The Smart App Banner is part of index.html (frontend.ts).
  */
-export function appLinksRouter(ios: IosAppConfig, publicUrl: string | undefined): Router {
+export function appLinksRouter(ios: IosAppConfig): Router {
   const router = Router();
 
   router.get('/.well-known/apple-app-site-association', (_req, res) => {
@@ -78,11 +77,6 @@ export function appLinksRouter(ios: IosAppConfig, publicUrl: string | undefined)
     }
     // Apple's CDN caches the file anyway; a short max-age keeps changes from lingering.
     res.set('Cache-Control', 'public, max-age=3600').json(appSiteAssociation(ios.appIds));
-  });
-
-  router.get('/api/app/banner', (req, res) => {
-    const token = typeof req.query.token === 'string' ? req.query.token : undefined;
-    res.type('html').set('Cache-Control', 'no-store').send(smartBannerFor(req, ios, publicUrl, token));
   });
 
   return router;

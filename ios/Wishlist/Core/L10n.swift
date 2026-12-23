@@ -173,4 +173,17 @@ nonisolated enum AppHostname {
     guard let host = URL(string: link)?.host() else { return link }
     return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
   }
+
+  /// Names each link by its shop; links to the same shop also show what differs, e.g. "shop.com/red".
+  static func labels(_ links: [String]) -> [String] {
+    let hosts = links.map(of)
+    return zip(links, hosts).map { link, host in
+      guard hosts.count(where: { $0 == host }) > 1, let url = URL(string: link) else { return host }
+      var full = host + url.path()
+      if let query = url.query() { full += "?\(query)" }
+      if full.hasSuffix("/") { full.removeLast() }
+      // The end of an address tells products apart; shops often start them all the same way.
+      return full.count > 45 ? "\(host)/…\(full.suffix(20))" : full
+    }
+  }
 }

@@ -22,6 +22,11 @@ struct OwnerWishlistView: View {
   @State private var regenerating = false
   @State private var confirmingDelete = false
   @State private var deletingItem: Item?
+  /// Several wishes can be ticked and moved together.
+  @State private var selecting = false
+  @State private var selected: Set<String> = []
+  @State private var moveRequest: MoveRequest?
+  @State private var moving = false
   @Namespace private var zoom
 
   @State private var sorted = SortedItemsCache()
@@ -46,6 +51,7 @@ struct OwnerWishlistView: View {
     .background(Color(.systemGroupedBackground))
     .navigationTitle(wishlist?.title ?? "")
     .navigationBarTitleDisplayMode(.inline)
+    .navigationBarBackButtonHidden(selecting)
     .toolbar { toolbar }
     .task { await load() }
     .sheet(item: $editing) { target in
@@ -53,6 +59,11 @@ struct OwnerWishlistView: View {
         Task { await load() }
       }
       .zoomTransition(id: target.id, in: zoom)
+    }
+    .sheet(item: $moveRequest) { request in
+      MoveTargetSheet(sourceID: id, count: request.itemIDs.count) { target in
+        Task { await move(request.itemIDs, to: target) }
+      }
     }
     .sheet(isPresented: $editingDetails) {
       if let wishlist {
@@ -179,31 +190,46 @@ struct OwnerWishlistView: View {
           .accessibilityIdentifier("owner.addFirst")
         }
         ForEach(items) { item in
-          Button {
-            editing = EditorTarget(item: item)
-          } label: {
-            OwnerItemRow(item: item)
+          OwnerItemRow(item: item, selected: selecting ? selected.contains(item.id) : nil) {
+            if selecting { toggle(item) } else { editing = EditorTarget(item: item) }
           }
-          .foregroundStyle(.primary)
+          .disabled(moving)
           .matchedTransitionSource(id: item.id, in: zoom)
           .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-              deletingItem = item
-            } label: {
-              Label(l10n.t(.commonDelete), systemImage: "trash")
+            if !selecting {
+              Button(role: .destructive) {
+                deletingItem = item
+              } label: {
+                Label(l10n.t(.commonDelete), systemImage: "trash")
+              }
+              Button {
+                editing = EditorTarget(item: item)
+              } label: {
+                Label(l10n.t(.editWish), systemImage: "pencil")
+              }
+              .tint(.accentColor)
             }
-            Button {
-              editing = EditorTarget(item: item)
-            } label: {
-              Label(l10n.t(.editWish), systemImage: "pencil")
+          }
+          .swipeActions(edge: .leading) {
+            if !selecting {
+              Button {
+                moveRequest = MoveRequest(itemIDs: [item.id])
+              } label: {
+                Label(l10n.t(.moveAction), systemImage: "arrow.right.arrow.left")
+              }
+              .tint(.indigo)
             }
-            .tint(.accentColor)
           }
           .contextMenu {
             Button {
               editing = EditorTarget(item: item)
             } label: {
               Label(l10n.t(.editorEditTitle), systemImage: "pencil")
+            }
+            Button {
+              moveRequest = MoveRequest(itemIDs: [item.id])
+            } label: {
+              Label(l10n.t(.moveToOtherList), systemImage: "arrow.right.arrow.left")
             }
             ForEach(item.links, id: \.self) { link in
               if let url = URL(string: link) {
@@ -230,6 +256,12 @@ struct OwnerWishlistView: View {
               .padding(.vertical, 2)
               .background(.quaternary, in: .capsule)
             Spacer()
+            if !selecting {
+              Button(l10n.t(.selectStart)) { withAnimation { selecting = true } }
+                .font(.subheadline)
+                .textCase(nil)
+                .accessibilityIdentifier("owner.select")
+            }
             SortMenu(sort: $sort).textCase(nil)
           }
         }
@@ -241,6 +273,44 @@ struct OwnerWishlistView: View {
 
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
+    if selecting { selectionToolbar } else { regularToolbar }
+  }
+
+  private var allSelected: Bool { selected.count == wishlist?.items.count }
+
+  @ToolbarContentBuilder
+  private var selectionToolbar: some ToolbarContent {
+    ToolbarItem(placement: .topBarLeading) {
+      Button(l10n.t(allSelected ? .selectNone : .selectAll)) {
+        selected = allSelected ? [] : Set(wishlist?.items.map(\.id) ?? [])
+      }
+      .disabled(moving)
+      .accessibilityIdentifier("select.all")
+    }
+    ToolbarItem(placement: .topBarTrailing) {
+      Button(l10n.t(.commonCancel), role: .cancel, action: stopSelecting)
+        .disabled(moving)
+        .accessibilityIdentifier("select.cancel")
+    }
+    ToolbarItem(placement: .bottomBar) {
+      Button {
+        moveRequest = MoveRequest(itemIDs: Array(selected))
+      } label: {
+        Label(
+          selected.isEmpty ? l10n.t(.moveAction) : l10n.t(.moveHeader, count: selected.count),
+          systemImage: "arrow.right.arrow.left"
+        )
+        .labelStyle(.titleAndIcon)
+        .padding(.horizontal, 6)
+      }
+      .prominentButtonStyle()
+      .disabled(selected.isEmpty || moving)
+      .accessibilityIdentifier("select.move")
+    }
+  }
+
+  @ToolbarContentBuilder
+  private var regularToolbar: some ToolbarContent {
     ToolbarItem(placement: .topBarTrailing) {
       Button(action: onPreview) {
         Label(l10n.t(.detailMenuPreview), systemImage: "eye")
@@ -316,6 +386,9 @@ struct OwnerWishlistView: View {
       } else if wishlist != fresh {
         withAnimation { wishlist = fresh }
       }
+      // Wishes removed meanwhile (e.g. on another device) can't be moved any more.
+      selected.formIntersection(fresh.items.map(\.id))
+      if fresh.items.isEmpty { stopSelecting() }
       model.remember(fresh)
       let urls = fresh.items.compactMap { model.config.assetURL($0.displayImageUrl) }
       pipeline.prefetch(urls, maxPixelSize: Int(ImageSize.thumbnail * displayScale))
@@ -329,6 +402,33 @@ struct OwnerWishlistView: View {
   private func copyLink() {
     UIPasteboard.general.url = shareURL
     model.show(success: l10n.t(.detailLinkCopied))
+  }
+
+  private func toggle(_ item: Item) {
+    if selected.remove(item.id) == nil { selected.insert(item.id) }
+  }
+
+  private func stopSelecting() {
+    withAnimation {
+      selecting = false
+      selected = []
+    }
+  }
+
+  private func move(_ itemIDs: [String], to target: Wishlist) async {
+    guard !moving else { return }
+    moving = true
+    do {
+      let moved = try await model.api.moveItems(wishlistID: id, itemIDs: itemIDs, to: target.id)
+      stopSelecting()
+      withAnimation { wishlist?.items.removeAll { itemIDs.contains($0.id) } }
+      model.show(success: l10n.t(.moveDone, count: moved, ["title": target.title]))
+    } catch {
+      model.show(error: error)
+    }
+    moving = false
+    // Also after an error: a wish that no longer exists should disappear from the list.
+    await load()
   }
 
   private func delete(_ item: Item) async {
@@ -350,6 +450,11 @@ struct OwnerWishlistView: View {
   }
 }
 
+private struct MoveRequest: Identifiable {
+  let id = UUID()
+  let itemIDs: [String]
+}
+
 struct EditorTarget: Identifiable {
   static let newID = "new-wish"
   let item: Item?
@@ -360,6 +465,10 @@ private struct OwnerItemRow: View {
   @Environment(AppModel.self) private var model
   @Environment(L10n.self) private var l10n
   let item: Item
+  /// nil outside of selection mode.
+  var selected: Bool?
+  /// Edits the wish, or ticks it in selection mode.
+  let action: () -> Void
 
   private var meta: String {
     var parts: [String] = []
@@ -370,22 +479,40 @@ private struct OwnerItemRow: View {
   }
 
   var body: some View {
+    // Two plain buttons side by side: in a List they are tapped separately.
     HStack(alignment: .top, spacing: 14) {
-      Group {
-        if let url = model.config.assetURL(item.displayImageUrl) {
-          RemoteImage(url: url, contentMode: .fit, maxPointSize: ImageSize.thumbnail)
-            .padding(4)
-            .background(Color.white)
-        } else {
-          Image(systemName: "gift").font(.title3)
-        }
+      if selected == nil, item.displayImageUrl != nil, !item.links.isEmpty {
+        LinkedPicture(item: item) { thumbnail }
+      } else {
+        Button(action: action) { thumbnail }
+          .buttonStyle(.plain)
+          .accessibilityHidden(true)
       }
-      .frame(width: 60, height: 60)
-      .background(Color.accentColor.opacity(0.12))
-      .clipShape(.rect(cornerRadius: 14))
-      .foregroundStyle(.tint)
-      .accessibilityHidden(true)
+      Button(action: action) { details }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected == true ? .isSelected : [])
+    }
+    .padding(.vertical, 4)
+  }
 
+  private var thumbnail: some View {
+    Group {
+      if let url = model.config.assetURL(item.displayImageUrl) {
+        RemoteImage(url: url, contentMode: .fit, maxPointSize: ImageSize.thumbnail)
+          .padding(4)
+          .background(Color.white)
+      } else {
+        Image(systemName: "gift").font(.title3)
+      }
+    }
+    .frame(width: 60, height: 60)
+    .background(Color.accentColor.opacity(0.12))
+    .clipShape(.rect(cornerRadius: 14))
+    .foregroundStyle(.tint)
+  }
+
+  private var details: some View {
+    HStack(alignment: .top, spacing: 14) {
       VStack(alignment: .leading, spacing: 4) {
         Text(item.title).font(.headline).lineLimit(2)
         PriorityStars(value: item.priority)
@@ -396,12 +523,20 @@ private struct OwnerItemRow: View {
           Text(meta).font(.subheadline).foregroundStyle(.secondary)
         }
       }
+      .multilineTextAlignment(.leading)
       Spacer(minLength: 0)
-      Image(systemName: "pencil")
-        .foregroundStyle(.tertiary)
-        .accessibilityHidden(true)
+      if let selected {
+        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+          .font(.title2)
+          .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+          .accessibilityHidden(true)
+      } else {
+        Image(systemName: "pencil")
+          .foregroundStyle(.tertiary)
+          .accessibilityHidden(true)
+      }
     }
-    .padding(.vertical, 4)
+    .frame(minHeight: 60, alignment: .top)
     .contentShape(.rect)
   }
 }

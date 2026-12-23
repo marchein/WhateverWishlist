@@ -395,13 +395,11 @@ struct SharedItemCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       if let url = model.config.assetURL(item.displayImageUrl) {
-        RemoteImage(url: url, contentMode: .fit, maxPointSize: ImageSize.card)
-          .frame(maxWidth: .infinity)
-          .frame(height: 200)
-          .padding(12)
-          .background(Color.white)
-          .clipped()
-          .accessibilityHidden(true)
+        if item.links.isEmpty {
+          picture(url).accessibilityHidden(true)
+        } else {
+          LinkedPicture(item: item) { picture(url) }
+        }
       }
 
       VStack(alignment: .leading, spacing: 10) {
@@ -470,6 +468,15 @@ struct SharedItemCard: View {
     .cardBackground()
     .clipShape(.rect(cornerRadius: 24))
     .opacity(done ? 0.6 : 1)
+  }
+
+  private func picture(_ url: URL) -> some View {
+    RemoteImage(url: url, contentMode: .fit, maxPointSize: ImageSize.card)
+      .frame(maxWidth: .infinity)
+      .frame(height: 200)
+      .padding(12)
+      .background(Color.white)
+      .clipped()
   }
 
   @ViewBuilder

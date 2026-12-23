@@ -31,6 +31,7 @@ struct ItemEditorView: View {
   @State private var imageFailed = false
   @State private var photo: PhotosPickerItem?
   @State private var confirmingDelete = false
+  @State private var choosingTarget = false
   @State private var attempted = false
   @FocusState private var focus: Field?
 
@@ -65,6 +66,15 @@ struct ItemEditorView: View {
         linksSection
         notesSection
         if item != nil {
+          Section {
+            Button {
+              if validate() { choosingTarget = true }
+            } label: {
+              Label(l10n.t(.moveToOtherList), systemImage: "arrow.right.arrow.left").frame(maxWidth: .infinity)
+            }
+            .disabled(saving || uploading)
+            .accessibilityIdentifier("editor.move")
+          }
           Section {
             Button(role: .destructive) {
               confirmingDelete = true
@@ -103,6 +113,9 @@ struct ItemEditorView: View {
         Button(l10n.t(.commonDelete), role: .destructive) { Task { await delete() } }
       } message: {
         Text(l10n.t(.editorDeleteMessage))
+      }
+      .sheet(isPresented: $choosingTarget) {
+        MoveTargetSheet(sourceID: wishlistID, count: 1) { target in Task { await move(to: target) } }
       }
       .onChange(of: photo) { _, newValue in
         guard let newValue else { return }
@@ -535,13 +548,17 @@ struct ItemEditorView: View {
     newLink = ""
   }
 
-  private func save() async {
+  private func validate() -> Bool {
     attempted = true
     guard titleValid, priceValid, currencyValid else {
       model.show(errorMessage: l10n.t(titleValid ? .editorCheckFields : .editorTitleRequired))
-      return
+      return false
     }
-    let input = ItemInput(
+    return true
+  }
+
+  private var input: ItemInput {
+    ItemInput(
       title: title.trimmed,
       notes: notes.trimmed.isEmpty ? nil : notes.trimmed,
       imageUrl: imageUrl.trimmed.isEmpty ? nil : imageUrl.trimmed,
@@ -550,7 +567,10 @@ struct ItemEditorView: View {
       priority: priority,
       quantity: quantity,
       links: links)
+  }
 
+  private func save() async {
+    guard validate() else { return }
     saving = true
     defer { saving = false }
     do {
@@ -561,6 +581,22 @@ struct ItemEditorView: View {
       }
       onChange()
       dismiss()
+    } catch {
+      model.show(error: error)
+    }
+  }
+
+  /// Moves the wish to another list, keeping changes made in the form.
+  private func move(to target: Wishlist) async {
+    guard let item, !saving else { return }
+    saving = true
+    defer { saving = false }
+    do {
+      _ = try await model.api.updateItem(wishlistID: wishlistID, itemID: item.id, input)
+      let moved = try await model.api.moveItems(wishlistID: wishlistID, itemIDs: [item.id], to: target.id)
+      onChange()
+      dismiss()
+      model.show(success: l10n.t(.moveDone, count: moved, ["title": target.title]))
     } catch {
       model.show(error: error)
     }

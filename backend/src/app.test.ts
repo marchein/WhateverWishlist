@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { createApp } from './app.js';
 import { openDatabase } from './db.js';
 import { version } from './version.js';
 
 const db = openDatabase(':memory:');
-const server = createApp(db).listen(0);
+const webDir = mkdtempSync(path.join(tmpdir(), 'wishlist-web-'));
+writeFileSync(path.join(webDir, 'index.html'), '<html><head></head><body></body></html>');
+const server = createApp(db, { webDir }).listen(0);
 let base = '';
 
 async function api(path: string, options: { method?: string; body?: unknown; token?: string } = {}) {
@@ -202,7 +207,7 @@ describe('wishlist API', () => {
       body: { title: 'Book', priority: 5, imageUrl: '/uploads/123e4567-e89b-12d3-a456-426614174000.png' },
     });
 
-    const german = await fetch(`${base}/api/shared/${shareToken}/preview`);
+    const german = await fetch(`${base}/s/${shareToken}`);
     assert.match(german.headers.get('content-type') ?? '', /text\/html/);
     const html = await german.text();
     assert.match(html, /<meta property="og:title" content="Christmas &lt;2026&gt; – Wunschliste von Olivia">/);
@@ -211,12 +216,12 @@ describe('wishlist API', () => {
     assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
     assert.doesNotMatch(html, /Grandma|Fred|bought|gekauft/i);
 
-    const english = await fetch(`${base}/api/shared/${shareToken}/preview`, {
+    const english = await fetch(`${base}/s/${shareToken}`, {
       headers: { 'accept-language': 'en-GB,en;q=0.9' },
     });
     assert.match(await english.text(), /Olivia&#39;s wishlist/);
 
-    const missing = await fetch(`${base}/api/shared/does-not-exist/preview`);
+    const missing = await fetch(`${base}/s/does-not-exist`);
     assert.equal(missing.status, 200);
     assert.match(await missing.text(), /Wunschliste nicht gefunden/);
   });
@@ -300,6 +305,83 @@ describe('wishlist API', () => {
     assert.equal((await api(`/shared/${regenerated.body.shareToken}`)).status, 200);
     assert.deepEqual((await api('/wishlists/followed', { token: friendToken })).body, []);
     assert.equal((await api(`/wishlists/${wishlistId}`, { token: ownerToken })).body.followerCount, 0);
+  });
+
+  describe('moving wishes to another list', () => {
+    let sourceId = '';
+    let sourceShare = '';
+    let targetId = '';
+    let targetShare = '';
+    const ids: string[] = [];
+
+    const titles = async (id: string) =>
+      (await api(`/wishlists/${id}`, { token: ownerToken })).body.items.map((item: { title: string }) => item.title).sort();
+    const move = (from: string, body: unknown, token = ownerToken) =>
+      api(`/wishlists/${from}/items/move`, { token, body });
+
+    before(async () => {
+      const source = await api('/wishlists', { token: ownerToken, body: { title: 'Christmas' } });
+      const target = await api('/wishlists', { token: ownerToken, body: { title: 'Birthday' } });
+      ({ id: sourceId, shareToken: sourceShare } = source.body);
+      ({ id: targetId, shareToken: targetShare } = target.body);
+      for (const title of ['Drone', 'Globe', 'Scarf']) {
+        const item = await api(`/wishlists/${sourceId}/items`, { token: ownerToken, body: { title, notes: `${title}!` } });
+        ids.push(item.body.id);
+      }
+    });
+
+    it('moves a single wish with its details and purchases, without telling the owner', async () => {
+      const bought = await api(`/shared/${sourceShare}/items/${ids[0]}/purchases`, { body: { name: 'Grandma' } });
+      assert.equal(bought.status, 201);
+
+      const moved = await move(sourceId, { targetWishlistId: targetId, itemIds: [ids[0]] });
+      assert.equal(moved.status, 200);
+      assert.deepEqual(moved.body, { moved: 1 });
+      assert.deepEqual(await titles(sourceId), ['Globe', 'Scarf']);
+
+      const own = (await api(`/wishlists/${targetId}`, { token: ownerToken })).body.items[0];
+      assert.equal(own.id, ids[0]);
+      assert.equal(own.wishlistId, targetId);
+      assert.equal(own.notes, 'Drone!');
+      assert.equal(own.purchases, undefined);
+
+      const guest = (await api(`/shared/${targetShare}`)).body.items[0];
+      assert.equal(guest.purchasedQuantity, 1);
+      const purchaseId = guest.purchases[0].id;
+      const old = await api(`/shared/${sourceShare}/purchases/${purchaseId}/revert`, { body: { name: 'Grandma' } });
+      assert.equal(old.status, 404);
+      const undone = await api(`/shared/${targetShare}/purchases/${purchaseId}/revert`, { body: { name: 'Grandma' } });
+      assert.equal(undone.status, 200);
+    });
+
+    it('moves nothing when one of the wishes is not on the list', async () => {
+      const result = await move(sourceId, { targetWishlistId: targetId, itemIds: [ids[1], ids[0]] });
+      assert.equal(result.status, 404);
+      assert.equal(result.body.code, 'ITEM_NOT_FOUND');
+      assert.deepEqual(await titles(sourceId), ['Globe', 'Scarf']);
+      assert.deepEqual(await titles(targetId), ['Drone']);
+    });
+
+    it('only moves between two different lists of the same owner', async () => {
+      const foreign = await api('/wishlists', { token: friendToken, body: { title: "Fred's list" } });
+      const toForeign = await move(sourceId, { targetWishlistId: foreign.body.id, itemIds: [ids[1]] });
+      assert.equal(toForeign.status, 404);
+      assert.equal(toForeign.body.code, 'WISHLIST_NOT_FOUND');
+      const asFriend = await move(sourceId, { targetWishlistId: foreign.body.id, itemIds: [ids[1]] }, friendToken);
+      assert.equal(asFriend.status, 404);
+      const same = await move(sourceId, { targetWishlistId: sourceId, itemIds: [ids[1]] });
+      assert.equal(same.status, 400);
+      assert.equal(same.body.code, 'SAME_WISHLIST');
+      assert.equal((await move(sourceId, { targetWishlistId: targetId, itemIds: [] })).status, 400);
+      assert.deepEqual(await titles(sourceId), ['Globe', 'Scarf']);
+    });
+
+    it('moves several wishes at once, counting duplicates once', async () => {
+      const moved = await move(sourceId, { targetWishlistId: targetId, itemIds: [ids[1], ids[2], ids[1]] });
+      assert.deepEqual(moved.body, { moved: 2 });
+      assert.deepEqual(await titles(sourceId), []);
+      assert.deepEqual(await titles(targetId), ['Drone', 'Globe', 'Scarf']);
+    });
   });
 
   it('refuses to scrape internal addresses', async () => {

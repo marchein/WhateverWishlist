@@ -3,8 +3,10 @@ import { By } from '@angular/platform-browser';
 import { ActionSheetController, AlertController, IonButton, IonModal, ModalController, NavController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { add, close, copyOutline, ellipsisVertical, eyeOffOutline, eyeOutline, giftOutline, shareSocialOutline } from 'ionicons/icons';
+import { MoveDialog } from '../../components/move-dialog/move-dialog.component';
 import { ApiService } from '../../core/api.service';
 import type { WishlistWithItems } from '../../core/models';
+import { ItemLinks } from '../../core/item-links';
 import { NotifyService } from '../../core/ui';
 import { WishlistDetailPage } from './wishlist-detail.page';
 
@@ -17,12 +19,15 @@ describe('Owner editing at the canonical share address', () => {
   const regenerateShareToken = vi.fn();
   const listFollowers = vi.fn();
   const removeFollower = vi.fn();
+  const moveItems = vi.fn();
+  const chooseTarget = vi.fn();
   const alertCreate = vi.fn();
   const alertDismiss = vi.fn();
   const menuChoice = vi.fn();
   const navigateRoot = vi.fn();
   const modalCreate = vi.fn();
   const error = vi.fn();
+  const success = vi.fn();
   const systemShare = vi.fn();
   const writeText = vi.fn();
 
@@ -35,6 +40,9 @@ describe('Owner editing at the canonical share address', () => {
       { userId: 'fred', displayName: 'Fred', followedAt: '2026-02-01T10:00:00.000Z' },
       { userId: 'gina', displayName: 'Gina', followedAt: '2026-02-02T10:00:00.000Z' },
     ]);
+    moveItems.mockReset().mockImplementation(async (_id: string, ids: string[]) => ({ moved: ids.length }));
+    chooseTarget.mockReset().mockResolvedValue({ id: 'birthday', title: 'Birthday' });
+    success.mockReset();
     removeFollower.mockReset().mockResolvedValue(undefined);
     alertDismiss.mockReset().mockResolvedValue({ role: 'confirm' });
     alertCreate.mockReset().mockImplementation(async () => ({ present: vi.fn(), onDidDismiss: alertDismiss }));
@@ -53,9 +61,10 @@ describe('Owner editing at the canonical share address', () => {
     TestBed.configureTestingModule({
       imports: [WishlistDetailPage],
       providers: [
-        { provide: ApiService, useValue: { getWishlist, regenerateShareToken, listFollowers, removeFollower } },
+        { provide: ApiService, useValue: { getWishlist, regenerateShareToken, listFollowers, removeFollower, moveItems } },
+        { provide: MoveDialog, useValue: { chooseTarget } },
         { provide: NavController, useValue: { navigateRoot, navigateBack: vi.fn() } },
-        { provide: NotifyService, useValue: { error, success: vi.fn() } },
+        { provide: NotifyService, useValue: { error, success } },
         { provide: ModalController, useValue: { create: modalCreate } },
         {
           provide: ActionSheetController, useValue: {
@@ -111,6 +120,109 @@ describe('Owner editing at the canonical share address', () => {
     fixture.componentInstance.setSort('priority');
     fixture.detectChanges();
     expect(titles()).toEqual(['old', 'new']);
+  });
+
+  it('opens the shop from the picture and the editor from the rest of the row', async () => {
+    const wish = (id: string, displayImageUrl: string | null, links: string[]) => ({
+      id, wishlistId: wishlist.id, title: id, notes: null, imageUrl: displayImageUrl, displayImageUrl, price: null,
+      currency: null, priority: 3, quantity: 1, links, createdAt: id, updatedAt: id,
+    });
+    const open = vi.spyOn(TestBed.inject(ItemLinks), 'open').mockResolvedValue();
+    getWishlist.mockResolvedValue({
+      ...wishlist,
+      items: [
+        wish('c', 'https://shop.example/c.jpg', ['https://shop.example/c']),
+        wish('b', 'https://shop.example/b.jpg', []),
+        wish('a', null, ['https://shop.example/a']),
+      ],
+    });
+    const fixture = await createEditor(true);
+    const pictures = fixture.nativeElement.querySelectorAll('button.open-link');
+    expect(pictures).toHaveLength(1);
+    pictures[0].click();
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }));
+    expect(modalCreate).not.toHaveBeenCalled();
+
+    fixture.nativeElement.querySelector('.edit-wish').click();
+    await fixture.whenStable();
+    expect(modalCreate).toHaveBeenCalledTimes(1);
+    fixture.nativeElement.querySelectorAll('.thumb')[1].click();
+    await fixture.whenStable();
+    expect(modalCreate).toHaveBeenCalledTimes(2);
+
+    fixture.componentInstance.startSelecting();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button.open-link')).toBeNull();
+  });
+
+  describe('moving several wishes', () => {
+    const item = (id: string) => ({
+      id, wishlistId: wishlist.id, title: id, notes: null, imageUrl: null, displayImageUrl: null, price: null,
+      currency: null, priority: 3, quantity: 1, links: [], createdAt: id, updatedAt: id,
+    });
+    const withItems = (...ids: string[]) => ({ ...wishlist, items: ids.map(item) });
+
+    it('ticks wishes instead of opening them and moves the ticked ones', async () => {
+      getWishlist.mockResolvedValue(withItems('a', 'b', 'c'));
+      const fixture = await createEditor(true);
+      const page = fixture.componentInstance;
+      expect(fixture.nativeElement.querySelector('ion-checkbox')).toBeNull();
+      page.startSelecting();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('ion-fab')).toBeNull();
+      const boxes = fixture.debugElement.queryAll(By.css('ion-checkbox'));
+      expect(boxes).toHaveLength(3);
+      boxes[0].triggerEventHandler('ionChange', { detail: { checked: true }, target: { checked: true } });
+      boxes[1].triggerEventHandler('ionChange', { detail: { checked: true }, target: { checked: true } });
+      boxes[1].triggerEventHandler('ionChange', { detail: { checked: false }, target: { checked: false } });
+      boxes[2].triggerEventHandler('ionChange', { detail: { checked: true }, target: { checked: true } });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.selection-count').textContent).toContain('2 selected');
+
+      getWishlist.mockResolvedValue(withItems('b'));
+      await page.moveSelected();
+      expect(chooseTarget).toHaveBeenCalledWith(wishlist.id, 2);
+      expect(moveItems).toHaveBeenCalledWith(wishlist.id, ['c', 'a'], 'birthday');
+      expect(success).toHaveBeenCalledWith('2 wishes moved to “Birthday”.');
+      expect(page.selecting()).toBe(false);
+      expect(page.wishlist()?.items.map((entry) => entry.id)).toEqual(['b']);
+    });
+
+    it('selects and deselects everything', async () => {
+      getWishlist.mockResolvedValue(withItems('a', 'b'));
+      const page = (await createEditor()).componentInstance;
+      page.startSelecting();
+      page.toggleAll();
+      expect([...page.selected()]).toEqual(['a', 'b']);
+      page.toggleAll();
+      expect(page.selected().size).toBe(0);
+    });
+
+    it('keeps the selection when the dialog is cancelled', async () => {
+      getWishlist.mockResolvedValue(withItems('a'));
+      chooseTarget.mockResolvedValue(null);
+      const page = (await createEditor()).componentInstance;
+      page.startSelecting();
+      page.toggleAll();
+      await page.moveSelected();
+      expect(moveItems).not.toHaveBeenCalled();
+      expect(page.selected().size).toBe(1);
+    });
+
+    it('reports a failed move and drops wishes that are gone from the selection', async () => {
+      getWishlist.mockResolvedValue(withItems('a', 'b'));
+      const failure = new Error('gone');
+      moveItems.mockRejectedValue(failure);
+      const page = (await createEditor()).componentInstance;
+      page.startSelecting();
+      page.toggleAll();
+      getWishlist.mockResolvedValue(withItems('b'));
+      await page.moveSelected();
+      expect(error).toHaveBeenCalledWith(failure);
+      expect(page.selecting()).toBe(true);
+      expect([...page.selected()]).toEqual(['b']);
+      expect(page.moving()).toBe(false);
+    });
   });
 
   it('requests the guest preview from the toolbar and the menu', async () => {

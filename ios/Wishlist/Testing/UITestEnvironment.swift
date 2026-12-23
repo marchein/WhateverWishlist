@@ -144,7 +144,7 @@ nonisolated final class MockBackend: @unchecked Sendable {
           created: "2026-10-01T10:01:00.000Z", notes: "The English edition, please"),
         item(
           "item-cups", "list-christmas", "Espresso cups", price: 24.5, priority: 3, quantity: 4,
-          links: ["https://shop.example/cups"], image: "https://images.test/cups.png",
+          links: ["https://shop.example/cups", "https://www.other.example/cups"], image: "https://images.test/cups.png",
           created: "2026-10-01T10:02:00.000Z",
           purchases: [purchase("p-cups", 2, "Bob", by: bob.id, at: "2026-10-03T09:00:00.000Z")]),
         item(
@@ -338,6 +338,21 @@ nonisolated final class MockBackend: @unchecked Sendable {
       apply(json, to: &item)
       records[index].items.append(item)
       return encode(item, status: 201)
+    case ("POST", ["items", "move"]):
+      let ids = Set(json["itemIds"] as? [String] ?? [])
+      guard !ids.isEmpty else { return error(400, "VALIDATION_FAILED") }
+      guard
+        let target = records.firstIndex(where: {
+          $0.wishlist.id == json["targetWishlistId"] as? String && $0.ownerID == viewer.id
+        })
+      else { return error(404, "WISHLIST_NOT_FOUND") }
+      guard target != index else { return error(400, "SAME_WISHLIST") }
+      var moved = records[index].items.filter { ids.contains($0.id) }
+      guard moved.count == ids.count else { return error(404, "ITEM_NOT_FOUND") }
+      for position in moved.indices { moved[position].wishlistId = records[target].wishlist.id }
+      records[index].items.removeAll { ids.contains($0.id) }
+      records[target].items += moved
+      return ok(["moved": moved.count])
     case ("PATCH", let path) where path.count == 2 && path[0] == "items":
       guard let itemIndex = records[index].items.firstIndex(where: { $0.id == path[1] }) else {
         return error(404, "ITEM_NOT_FOUND")

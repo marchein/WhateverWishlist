@@ -1,13 +1,15 @@
-import { Component, computed, inject, input, model, output, signal, type OnChanges } from '@angular/core';
+import { Component, computed, inject, input, model, output, signal, type OnChanges, type SimpleChanges } from '@angular/core';
 import {
   ActionSheetController,
   AlertController,
   IonBackButton,
   IonButton,
   IonButtons,
+  IonCheckbox,
   IonContent,
   IonFab,
   IonFabButton,
+  IonFooter,
   IonHeader,
   IonIcon,
   IonInput,
@@ -24,12 +26,15 @@ import {
   ModalController,
   NavController,
 } from '@ionic/angular';
+import { NgTemplateOutlet } from '@angular/common';
 import { environment } from '../../../environments/environment';
 import { ItemEditorComponent } from '../../components/item-editor/item-editor.component';
+import { MoveDialog } from '../../components/move-dialog/move-dialog.component';
 import { PriorityStarsComponent } from '../../components/priority-stars.component';
 import { ApiService } from '../../core/api.service';
 import { I18nService, LocalDatePipe, PricePipe, TranslatePipe } from '../../core/i18n/i18n';
 import type { Follower, Item, WishlistWithItems } from '../../core/models';
+import { ItemLinks } from '../../core/item-links';
 import { AssetUrlPipe, NotifyService } from '../../core/ui';
 import { SORT_OPTIONS, sortItems, type Sort } from '../shared-wishlist/sort-items';
 
@@ -39,6 +44,7 @@ import { SORT_OPTIONS, sortItems, type Sort } from '../shared-wishlist/sort-item
   templateUrl: 'wishlist-detail.page.html',
   styleUrls: ['wishlist-detail.page.scss'],
   imports: [
+    NgTemplateOutlet,
     LocalDatePipe,
     TranslatePipe,
     AssetUrlPipe,
@@ -63,6 +69,8 @@ import { SORT_OPTIONS, sortItems, type Sort } from '../shared-wishlist/sort-item
     IonToggle,
     IonFab,
     IonFabButton,
+    IonFooter,
+    IonCheckbox,
   ],
 })
 export class WishlistDetailPage implements OnChanges {
@@ -73,6 +81,8 @@ export class WishlistDetailPage implements OnChanges {
   private readonly nav = inject(NavController);
   private readonly notify = inject(NotifyService);
   private readonly i18n = inject(I18nService);
+  private readonly moveDialog = inject(MoveDialog);
+  protected readonly links = inject(ItemLinks);
 
   /** Supplied only after the shared API confirms this viewer owns the list. */
   readonly id = input.required<string>();
@@ -102,13 +112,27 @@ export class WishlistDetailPage implements OnChanges {
     return wishlist ? sortItems(wishlist.items, this.sort(), this.i18n.locale(), false) : [];
   });
 
-  ngOnChanges(): void {
+  /** Several wishes can be ticked and moved together. */
+  readonly selecting = signal(false);
+  readonly selected = signal<ReadonlySet<string>>(new Set());
+  readonly moving = signal(false);
+  readonly allSelected = computed(() => {
+    const count = this.wishlist()?.items.length ?? 0;
+    return count > 0 && this.selected().size === count;
+  });
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['id']) this.stopSelecting();
     void this.load();
   }
 
   async load(): Promise<void> {
     try {
-      this.wishlist.set(await this.api.getWishlist(this.id()));
+      const wishlist = await this.api.getWishlist(this.id());
+      this.wishlist.set(wishlist);
+      // Wishes removed meanwhile (e.g. on another device) can't be moved any more.
+      this.selected.update((ids) => new Set(wishlist.items.filter((item) => ids.has(item.id)).map((item) => item.id)));
+      if (!wishlist.items.length) this.stopSelecting();
     } catch (error) {
       await this.notify.error(error);
       await this.nav.navigateBack('/wishlists');
@@ -122,7 +146,49 @@ export class WishlistDetailPage implements OnChanges {
     });
     await modal.present();
     const { role } = await modal.onWillDismiss();
-    if (role === 'saved' || role === 'deleted') await this.load();
+    if (role === 'saved' || role === 'deleted' || role === 'moved') await this.load();
+  }
+
+  startSelecting(): void {
+    this.selected.set(new Set());
+    this.selecting.set(true);
+  }
+
+  stopSelecting(): void {
+    this.selecting.set(false);
+    this.selected.set(new Set());
+  }
+
+  setSelected(item: Item, checked: boolean): void {
+    this.selected.update((ids) => {
+      const next = new Set(ids);
+      if (checked) next.add(item.id);
+      else next.delete(item.id);
+      return next;
+    });
+  }
+
+  toggleAll(): void {
+    this.selected.set(this.allSelected() ? new Set() : new Set(this.wishlist()?.items.map((item) => item.id)));
+  }
+
+  async moveSelected(): Promise<void> {
+    const ids = [...this.selected()];
+    if (!ids.length || this.moving()) return;
+    const target = await this.moveDialog.chooseTarget(this.id(), ids.length);
+    if (!target) return;
+    this.moving.set(true);
+    try {
+      const { moved } = await this.api.moveItems(this.id(), ids, target.id);
+      this.stopSelecting();
+      await this.notify.success(this.i18n.t('move.done', { count: moved, title: target.title }));
+    } catch (error) {
+      await this.notify.error(error);
+    } finally {
+      this.moving.set(false);
+    }
+    // Also after an error: a wish that no longer exists should disappear from the selection.
+    await this.load();
   }
 
   setSort(value: unknown): void {

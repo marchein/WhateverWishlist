@@ -9,8 +9,7 @@ argument-hint: 'Version to release, e.g. 1.3.0 (optional; derived from the chang
 End-to-end flow from uncommitted work on `main` to published images on GHCR.
 It mirrors how releases v1.1.x–v1.2.0 were shipped: feature branch → PR with a merge commit →
 annotated tag on the merge commit → the [Docker images workflow](../../workflows/docker.yml)
-publishes `ghcr.io/marchein/whateverwishlist` (all-in-one) and the deprecated
-`ghcr.io/marchein/whateverwishlist-{api,web}`.
+publishes `ghcr.io/marchein/whateverwishlist`.
 
 ## When to Use
 
@@ -121,7 +120,7 @@ gh run watch "$RUN" --exit-status --interval 30
 gh run view "$RUN" --json conclusion,jobs -q '.conclusion, (.jobs[] | "\(.name): \(.conclusion)")'
 ```
 
-Expect `test`, `publish (api, backend)` and `publish (web, frontend)` to succeed. CI rejects the
+Expect `test` and `publish` to succeed. CI rejects the
 tag if it doesn't match the package versions.
 
 The same tag starts the iOS build on Xcode Cloud, which uploads it to TestFlight (see
@@ -155,8 +154,7 @@ docker compose up -d --no-build
 
 ## Docker Images
 
-Published to ghcr.io/marchein/whateverwishlist (all-in-one, recommended) and the deprecated
-ghcr.io/marchein/whateverwishlist-{api,web}:
+Published to ghcr.io/marchein/whateverwishlist:
 - $<version> (specific version)
 - <major>.<minor> (minor track)
 - <major> (major track)

@@ -48,6 +48,21 @@ ion-fab.wishlist-fab.fab-vertical-bottom {
   bottom: var(--fab-edge-gap);
 }
 
+/* Shop links to choose from: one per line, long addresses wrap. */
+ion-alert.links-alert {
+  .alert-button-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .alert-button {
+    max-width: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-transform: none;
+  }
+}
+
 /* Small centered dialogs built with <ion-modal class="compact-dialog"> and a .dialog-body inside. */
 ion-modal.compact-dialog {
   --width: calc(100% - 32px);
@@ -262,4 +277,61 @@ ion-list.card-list {
     color: var(--ion-color-primary);
     cursor: pointer;
   }
+}
+
+/* A wish's picture that opens its shop page. */
+.open-link {
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  cursor: pointer;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+/* List row with its own picture button; the rest of the row edits the wish. */
+.wish-row {
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      --background: var(--ion-color-step-50, #f7f7f9);
+    }
+  }
+}
+
+.edit-wish {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  > ion-label {
+    flex: 1;
+    margin: 10px 0;
+  }
+
+  > ion-icon {
+    flex: none;
+    font-size: 24px;
+  }
+}
+
+.open-link:focus-visible,
+.edit-wish:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
 }

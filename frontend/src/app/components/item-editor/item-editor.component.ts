@@ -28,6 +28,7 @@ import { ApiService } from '../../core/api.service';
 import { I18nService, isTranslationKey, PricePipe, TranslatePipe, type TranslationKey } from '../../core/i18n/i18n';
 import type { Item, ItemInput, ScrapeMessage, ScrapeResult, ScrapeSource } from '../../core/models';
 import { AssetUrlPipe, HostnamePipe, NotifyService } from '../../core/ui';
+import { MoveDialog } from '../move-dialog/move-dialog.component';
 import { PriorityStarsComponent } from '../priority-stars.component';
 
 const STATUS: Record<ScrapeResult['status'], { icon: string; color: string; text: TranslationKey }> = {
@@ -80,6 +81,7 @@ export class ItemEditorComponent implements OnInit {
   private readonly modalCtrl = inject(ModalController);
   private readonly alerts = inject(AlertController);
   private readonly notify = inject(NotifyService);
+  private readonly moveDialog = inject(MoveDialog);
   private readonly i18n = inject(I18nService);
 
   readonly form = new FormGroup({
@@ -240,16 +242,17 @@ export class ItemEditorComponent implements OnInit {
     this.links.update((links) => links.filter((_, i) => i !== index));
   }
 
-  async save(): Promise<void> {
+  /** The entered values, or null (with a message) while something still needs fixing. */
+  private async validInput(): Promise<ItemInput | null> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       await this.notify.error(
         this.i18n.t(this.form.controls.title.invalid ? 'editor.titleRequired' : 'editor.checkFields'),
       );
-      return;
+      return null;
     }
     const value = this.form.getRawValue();
-    const input: ItemInput = {
+    return {
       title: value.title.trim(),
       notes: value.notes.trim() || null,
       imageUrl: value.imageUrl.trim() || null,
@@ -259,13 +262,37 @@ export class ItemEditorComponent implements OnInit {
       quantity: value.quantity,
       links: this.links(),
     };
+  }
 
+  async save(): Promise<void> {
+    const input = await this.validInput();
+    if (!input) return;
     this.saving.set(true);
     try {
       const saved = this.item
         ? await this.api.updateItem(this.wishlistId, this.item.id, input)
         : await this.api.createItem(this.wishlistId, input);
       await this.modalCtrl.dismiss(saved, 'saved');
+    } catch (error) {
+      await this.notify.error(error);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** Moves the wish to another list, keeping changes made in the form. */
+  async move(): Promise<void> {
+    if (!this.item || this.saving()) return;
+    const input = await this.validInput();
+    if (!input) return;
+    const target = await this.moveDialog.chooseTarget(this.wishlistId, 1);
+    if (!target) return;
+    this.saving.set(true);
+    try {
+      await this.api.updateItem(this.wishlistId, this.item.id, input);
+      await this.api.moveItems(this.wishlistId, [this.item.id], target.id);
+      await this.modalCtrl.dismiss(this.item, 'moved');
+      await this.notify.success(this.i18n.t('move.done', { count: 1, title: target.title }));
     } catch (error) {
       await this.notify.error(error);
     } finally {

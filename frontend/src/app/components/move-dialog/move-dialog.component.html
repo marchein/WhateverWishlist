@@ -1,0 +1,49 @@
+<div class="dialog-body">
+  <h2>{{ 'move.header' | t: { count } }}</h2>
+  <p>{{ 'move.hint' | t }}</p>
+
+  @if (lists(); as targets) {
+    @if (targets.length) {
+      <ion-list class="targets" lines="full">
+        @for (list of targets; track list.id) {
+          <ion-item button [disabled]="busy()" (click)="choose(list)">
+            <ion-label>
+              <h3>{{ list.title }}</h3>
+              <p>
+                {{ 'wishlists.wishCount' | t: { count: list.itemCount ?? 0 } }}
+                @if (list.eventDate) {
+                  · {{ list.eventDate | localDate }}
+                }
+              </p>
+            </ion-label>
+          </ion-item>
+        }
+      </ion-list>
+    } @else {
+      <p class="empty">{{ 'move.empty' | t }}</p>
+    }
+
+    <form (submit)="$event.preventDefault(); createAndChoose()">
+      <label for="move-new-list">{{ 'wishlists.new' | t }}</label>
+      <div class="new-list">
+        <input
+          id="move-new-list"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          [placeholder]="'move.newPlaceholder' | t"
+          [disabled]="busy()"
+          [value]="newTitle()"
+          (input)="newTitle.set($any($event.target).value)"
+        />
+        <ion-button type="submit" [disabled]="busy() || !newTitle().trim()">{{ 'wishlists.create' | t }}</ion-button>
+      </div>
+    </form>
+  } @else {
+    <div class="ion-text-center"><ion-spinner /></div>
+  }
+
+  <ion-button class="cancel" expand="block" fill="outline" [disabled]="busy()" (click)="cancel()">
+    {{ 'common.cancel' | t }}
+  </ion-button>
+</div>

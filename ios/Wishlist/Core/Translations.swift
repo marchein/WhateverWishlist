@@ -89,6 +89,19 @@ nonisolated enum TKey: String, CaseIterable, Sendable {
   case detailFollowersRemoveMessage = "detail.followers.removeMessage"
   case detailDeleteHeader = "detail.delete.header"
   case detailDeleteMessage = "detail.delete.message"
+  case selectStart = "select.start"
+  case selectAll = "select.all"
+  case selectNone = "select.none"
+  case selectCount = "select.count"
+  case linksOpen = "links.open"
+  case linksChoose = "links.choose"
+  case moveAction = "move.action"
+  case moveToOtherList = "move.toOtherList"
+  case moveHeader = "move.header"
+  case moveHint = "move.hint"
+  case moveEmpty = "move.empty"
+  case moveNewPlaceholder = "move.newPlaceholder"
+  case moveDone = "move.done"
   case editorNewTitle = "editor.newTitle"
   case editorEditTitle = "editor.editTitle"
   case editorPasteLabel = "editor.paste.label"
@@ -240,6 +253,7 @@ nonisolated enum TKey: String, CaseIterable, Sendable {
   case errorsPURCHASENOTFOUND = "errors.PURCHASE_NOT_FOUND"
   case errorsFOLLOWERNOTFOUND = "errors.FOLLOWER_NOT_FOUND"
   case errorsOWNWISHLIST = "errors.OWN_WISHLIST"
+  case errorsSAMEWISHLIST = "errors.SAME_WISHLIST"
   case errorsNAMEREQUIRED = "errors.NAME_REQUIRED"
   case errorsALREADYBOUGHT = "errors.ALREADY_BOUGHT"
   case errorsNOTENOUGHREMAINING = "errors.NOT_ENOUGH_REMAINING"
@@ -348,6 +362,19 @@ nonisolated enum Translations {
     .detailFollowersRemoveMessage: .text("The list disappears from their start page. Anyone who still has the link can open it – create a new link to prevent that."),
     .detailDeleteHeader: .text("Delete this wishlist?"),
     .detailDeleteMessage: .text("All wishes and the share link will be gone for good."),
+    .selectStart: .text("Select"),
+    .selectAll: .text("Select all"),
+    .selectNone: .text("Deselect all"),
+    .selectCount: .text("{count} selected"),
+    .linksOpen: .text("Open shop page: {title}"),
+    .linksChoose: .text("Which link do you want to open?"),
+    .moveAction: .text("Move"),
+    .moveToOtherList: .text("Move to another list"),
+    .moveHeader: .plural(one: "Move {count} wish", other: "Move {count} wishes"),
+    .moveHint: .text("Choose a list. If someone already marked a wish as bought, that stays with the wish."),
+    .moveEmpty: .text("You don't have another wishlist yet. Create one here:"),
+    .moveNewPlaceholder: .text("e.g. Birthday"),
+    .moveDone: .plural(one: "{count} wish moved to “{title}”.", other: "{count} wishes moved to “{title}”."),
     .editorNewTitle: .text("New wish"),
     .editorEditTitle: .text("Edit wish"),
     .editorPasteLabel: .text("Paste a link"),
@@ -499,6 +526,7 @@ nonisolated enum Translations {
     .errorsPURCHASENOTFOUND: .text("This purchase no longer exists."),
     .errorsFOLLOWERNOTFOUND: .text("This person no longer follows the list."),
     .errorsOWNWISHLIST: .text("This is your own wishlist – no peeking at what was bought!"),
+    .errorsSAMEWISHLIST: .text("The wishes are already on this list."),
     .errorsNAMEREQUIRED: .text("Please tell us your name."),
     .errorsALREADYBOUGHT: .text("This wish has already been bought."),
     .errorsNOTENOUGHREMAINING: .text("Only {remaining} still needed."),
@@ -601,6 +629,19 @@ nonisolated enum Translations {
     .detailFollowersRemoveMessage: .text("Die Liste verschwindet von der Startseite dieser Person. Wer den Link noch hat, kann sie weiterhin öffnen – erstelle einen neuen Link, um das zu verhindern."),
     .detailDeleteHeader: .text("Diese Wunschliste löschen?"),
     .detailDeleteMessage: .text("Alle Wünsche und der Teilen-Link sind danach endgültig weg."),
+    .selectStart: .text("Auswählen"),
+    .selectAll: .text("Alle auswählen"),
+    .selectNone: .text("Auswahl aufheben"),
+    .selectCount: .text("{count} ausgewählt"),
+    .linksOpen: .text("Shop-Seite öffnen: {title}"),
+    .linksChoose: .text("Welchen Link möchtest du öffnen?"),
+    .moveAction: .text("Verschieben"),
+    .moveToOtherList: .text("In andere Liste verschieben"),
+    .moveHeader: .plural(one: "{count} Wunsch verschieben", other: "{count} Wünsche verschieben"),
+    .moveHint: .text("Wähle eine Liste. Hat jemand einen Wunsch schon als gekauft markiert, bleibt das beim Wunsch erhalten."),
+    .moveEmpty: .text("Du hast noch keine andere Wunschliste. Lege hier eine an:"),
+    .moveNewPlaceholder: .text("z. B. Geburtstag"),
+    .moveDone: .plural(one: "{count} Wunsch nach „{title}“ verschoben.", other: "{count} Wünsche nach „{title}“ verschoben."),
     .editorNewTitle: .text("Neuer Wunsch"),
     .editorEditTitle: .text("Wunsch bearbeiten"),
     .editorPasteLabel: .text("Link einfügen"),
@@ -752,6 +793,7 @@ nonisolated enum Translations {
     .errorsPURCHASENOTFOUND: .text("Diesen Kauf gibt es nicht mehr."),
     .errorsFOLLOWERNOTFOUND: .text("Diese Person folgt der Liste nicht mehr."),
     .errorsOWNWISHLIST: .text("Das ist deine eigene Wunschliste – kein Spicken, was gekauft wurde!"),
+    .errorsSAMEWISHLIST: .text("Die Wünsche sind schon auf dieser Liste."),
     .errorsNAMEREQUIRED: .text("Bitte gib deinen Namen an."),
     .errorsALREADYBOUGHT: .text("Dieser Wunsch wurde bereits gekauft."),
     .errorsNOTENOUGHREMAINING: .text("Nur noch {remaining} offen."),

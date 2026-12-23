@@ -110,9 +110,46 @@ p.notes {
   margin-top: 12px;
 }
 
+// On phones the sort order moves to its own line.
+.section-header {
+  flex-wrap: wrap;
+}
+
 .sort {
   width: auto;
-  margin-left: auto;
+}
+
+.select {
+  margin: 0 0 0 auto;
+}
+
+// Same look as the ion-label rows; the whole text belongs to the checkbox.
+ion-checkbox {
+  width: 100%;
+
+  &::part(label) {
+    margin-block: 10px;
+    white-space: normal;
+  }
+
+  .wish {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  h3 {
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0 0 2px;
+  }
+}
+
+.selection-count {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
 }
 
 .thumb {

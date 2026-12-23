@@ -185,4 +185,13 @@ final class PerformanceUITests: WishlistUITestCase {
     XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: Self.defaultTimeout), .completed, "\(element) is not hittable")
     return element
   }
+
+  func testPictureListsSeveralShops() {
+    launch()
+    openSharedLink()
+    reveal(element("picture.Espresso cups")).tap()
+    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    waitFor(app.alerts.buttons["other.example"]).tap()
+    XCTAssertTrue(safari.wait(for: .runningForeground, timeout: Self.defaultTimeout))
+  }
 }

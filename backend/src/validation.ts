@@ -97,6 +97,11 @@ export const createItemSchema = z.object({
 });
 export const updateItemSchema = z.object(itemFields).partial();
 
+export const moveItemsSchema = z.object({
+  targetWishlistId: z.string().min(1).max(64),
+  itemIds: z.array(z.string().min(1).max(64)).min(1).max(1000),
+});
+
 export const purchaseSchema = z.object({
   name: z.string().trim().max(60).optional(),
   quantity: z.number().int().min(1).max(999).default(1),

@@ -21,9 +21,9 @@ export interface FrontendOptions {
 }
 
 /**
- * Serves the web app from the API server (all-in-one image): static files, index.html for every app
+ * Serves the web app from the API server in the container: static files, index.html for every app
  * route, and on that page the tags crawlers and Safari only read without JavaScript – Open Graph tags on
- * share links (messenger previews) and the Smart App Banner. Replaces the nginx container.
+ * share links (messenger previews) and the Smart App Banner.
  */
 export function frontendRouter({ dir, db, ios, publicUrl }: FrontendOptions): Router {
   const indexFile = path.join(dir, 'index.html');

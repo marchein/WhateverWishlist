@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import type { SharedWishlist } from '../../core/models';
+import { ItemLinks } from '../../core/item-links';
 import { NotifyService } from '../../core/ui';
 import { WishlistDetailPage } from '../wishlist-detail/wishlist-detail.page';
 import { SharedWishlistPage } from './shared-wishlist.page';
@@ -64,6 +65,24 @@ describe('Shared wishlist owner and recipient views', () => {
     expect(getShared).toHaveBeenCalledWith('existing-token');
     expect(fixture.nativeElement.querySelector('app-wishlist-detail')?.textContent).toContain('list-id');
     expect(fixture.nativeElement.querySelector('ion-segment')).toBeNull();
+  });
+
+  it('opens the shop from the picture', async () => {
+    const wish = {
+      id: 'lamp', wishlistId: 'list-id', title: 'Lamp', notes: null, imageUrl: 'https://shop.example/l.jpg',
+      displayImageUrl: 'https://shop.example/l.jpg', price: null, currency: null, priority: 3, quantity: 1,
+      links: ['https://shop.example/lamp'], createdAt: '2026-01-01', updatedAt: '2026-01-01',
+    };
+    const open = vi.spyOn(TestBed.inject(ItemLinks), 'open').mockResolvedValue();
+    getShared.mockResolvedValue({ ...response(false), items: [wish, { ...wish, id: 'plain', links: [] }] });
+    const fixture = TestBed.createComponent(SharedWishlistPage);
+    fixture.componentRef.setInput('token', 'existing-token');
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const pictures = fixture.nativeElement.querySelectorAll('button.open-link');
+    expect(pictures).toHaveLength(1);
+    pictures[0].click();
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'lamp' }));
   });
 
   it('lets the owner preview the guest layout without purchase controls', async () => {

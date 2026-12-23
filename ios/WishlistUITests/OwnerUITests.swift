@@ -96,6 +96,65 @@ final class OwnerUITests: WishlistUITestCase {
     waitForAbsence(text("Espresso cups"))
   }
 
+  func testPictureOpensShop() {
+    openChristmas()
+    reveal(element("picture.Espresso cups")).tap()
+    waitFor(app.alerts.buttons["shop.example"])
+    waitFor(app.alerts.buttons["other.example"])
+    app.alerts.buttons["Cancel"].tap()
+    waitForAbsence(app.alerts.firstMatch)
+    XCTAssertFalse(element("picture.Wool socks").exists)
+
+    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    reveal(element("picture.Cookbook")).tap()
+    XCTAssertTrue(safari.wait(for: .runningForeground, timeout: Self.defaultTimeout))
+  }
+
+  func testMoveWishFromEditorToNewList() {
+    openChristmas()
+    openList("Cookbook")
+    scrollTo(element("editor.move"))
+    tap("editor.move")
+    type("Birthday", into: "move.newTitle")
+    tap("move.create")
+    expectToast(containing: "1 wish moved to “Birthday”")
+    waitForAbsence(text("Cookbook"))
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    openList("Birthday")
+    reveal(text("Cookbook"))
+  }
+
+  func testMoveWishBySwiping() {
+    launch(scenario: "many", signedInAs: .ada)
+    openChristmas()
+    let row = app.cells.containing(.staticText, identifier: "Espresso cups").firstMatch
+    let move = button("Move")
+    for _ in 0..<3 where !move.exists {
+      reveal(row).swipeRight()
+      _ = move.waitForExistence(timeout: 3)
+    }
+    move.tap()
+    tap("move.target.Big list")
+    expectToast(containing: "1 wish moved to “Big list”")
+    waitForAbsence(text("Espresso cups"))
+  }
+
+  func testMoveSeveralWishes() {
+    launch(scenario: "many", signedInAs: .ada)
+    openChristmas()
+    reveal(element("owner.select")).tap()
+    XCTAssertFalse(waitFor(app.buttons["select.move"].firstMatch).isEnabled)
+    reveal(text("Cookbook")).tap()
+    reveal(text("Wool socks")).tap()
+    tap("select.move")
+    tap("move.target.Big list")
+    expectToast(containing: "2 wishes moved to “Big list”")
+    waitForAbsence(text("Cookbook"))
+    waitForAbsence(text("Wool socks"))
+    reveal(text("Espresso cups"))
+    waitFor(element("owner.addWish"))
+  }
+
   func testEditListDetails() {
     openChristmas()
     tap("owner.more")

@@ -105,7 +105,7 @@ targets:
         excludes:
           - Splash.swift
       - Wishlist/App/AppModel.swift
-      - Wishlist/Features/Editor/ItemEditorView.swift
+      - Wishlist/Features/Editor
       - Wishlist/Resources/Assets.xcassets
       - Wishlist/Resources/en.lproj
       - Wishlist/Resources/de.lproj
