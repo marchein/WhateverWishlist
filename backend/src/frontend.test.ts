@@ -23,7 +23,7 @@ let base = '';
 
 const get = (url: string, headers: Record<string, string> = {}) => fetch(`${base}${url}`, { headers });
 
-describe('web app served by the API (all-in-one image)', () => {
+describe('web app served by the API', () => {
   let shareToken = '';
 
   before(async () => {

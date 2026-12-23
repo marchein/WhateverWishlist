@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, describe, it } from 'node:test';
-import express from 'express';
-import { appLinksRouter, parseIosAppConfig, type IosAppConfig } from './app-links.js';
+import express, { type Request } from 'express';
+import { appLinksRouter, parseIosAppConfig, smartBannerFor, type IosAppConfig } from './app-links.js';
 
 const servers: Server[] = [];
 
-async function serve(ios: IosAppConfig, publicUrl?: string): Promise<string> {
+async function serve(ios: IosAppConfig): Promise<string> {
   const app = express();
-  app.use(appLinksRouter(ios, publicUrl));
+  app.use(appLinksRouter(ios));
   const server = app.listen(0);
   servers.push(server);
   await new Promise<void>((resolve) => server.once('listening', resolve));
@@ -32,9 +32,7 @@ describe('iOS app links', () => {
   it('serves nothing while no app is configured', async () => {
     const base = await serve({ appIds: [] });
     assert.equal((await fetch(`${base}/.well-known/apple-app-site-association`)).status, 404);
-    const banner = await fetch(`${base}/api/app/banner`);
-    assert.equal(banner.status, 200);
-    assert.equal(await banner.text(), '');
+    assert.equal(smartBannerFor({} as Request, { appIds: [] }, 'https://wishlist.example.com'), '');
   });
 
   it('serves the apple-app-site-association file as JSON', async () => {
@@ -55,20 +53,15 @@ describe('iOS app links', () => {
     });
   });
 
-  it('renders the Smart App Banner, pointing share pages to their list', async () => {
-    const base = await serve({ appIds: [], appStoreId: '6835103795' }, 'https://wishlist.example.com');
+  it('renders the Smart App Banner, pointing share pages to their list', () => {
+    const banner = (token?: string) =>
+      smartBannerFor({} as Request, { appIds: [], appStoreId: '6835103795' }, 'https://wishlist.example.com', token);
+    assert.equal(banner(), '<meta name="apple-itunes-app" content="app-id=6835103795">');
     assert.equal(
-      await (await fetch(`${base}/api/app/banner`)).text(),
-      '<meta name="apple-itunes-app" content="app-id=6835103795">',
-    );
-    assert.equal(
-      await (await fetch(`${base}/api/app/banner?token=abcDEF12_-`)).text(),
+      banner('abcDEF12_-'),
       '<meta name="apple-itunes-app" content="app-id=6835103795, app-argument=https://wishlist.example.com/s/abcDEF12_-">',
     );
     // Anything that isn't a share token is dropped instead of ending up in the page.
-    assert.equal(
-      await (await fetch(`${base}/api/app/banner?token=${encodeURIComponent('x"><script>')}`)).text(),
-      '<meta name="apple-itunes-app" content="app-id=6835103795">',
-    );
+    assert.equal(banner('x"><script>'), '<meta name="apple-itunes-app" content="app-id=6835103795">');
   });
 });

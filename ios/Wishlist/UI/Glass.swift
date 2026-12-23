@@ -2,12 +2,27 @@ import SwiftUI
 
 // Liquid Glass on iOS 26+, materials and classic button styles on iOS 18–25.
 
+/// White on the accent color. Toolbars pick black in dark mode unless this is set on the label itself.
+struct WhiteLabel: ViewModifier {
+  @Environment(\.isEnabled) private var isEnabled
+
+  func body(content: Content) -> some View {
+    content.foregroundStyle(isEnabled ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+  }
+}
+
+extension Color {
+  /// Background of white text: the accent color of light mode in both modes, as the one of dark mode is too light.
+  static let accentFill = Color(red: 0x5B / 255, green: 0x47 / 255, blue: 0xD1 / 255)
+}
+
 extension View {
-  /// Floating surface (toasts, banners, panels).
+  /// Floating surface (toasts, banners, panels). The tint is only a hint of color, so that regular text and
+  /// icons in the tint's own color stay readable on it.
   @ViewBuilder
   func glassSurface<S: InsettableShape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
     if #available(iOS 26.0, *) {
-      glassEffect(Glass.regular.tint(tint).interactive(interactive), in: shape)
+      glassEffect(Glass.regular.tint(tint?.opacity(0.18)).interactive(interactive), in: shape)
     } else {
       background {
         shape.fill(.regularMaterial)
@@ -22,9 +37,9 @@ extension View {
   @ViewBuilder
   func prominentButtonStyle() -> some View {
     if #available(iOS 26.0, *) {
-      buttonStyle(.glassProminent)
+      buttonStyle(.glassProminent).tint(.accentFill).modifier(WhiteLabel())
     } else {
-      buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+      buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(.accentFill).modifier(WhiteLabel())
     }
   }
 
@@ -36,6 +51,11 @@ extension View {
     } else {
       buttonStyle(.bordered).buttonBorderShape(.capsule)
     }
+  }
+
+  /// Half-height sheets are see-through on iOS 26, which makes forms hard to read above colorful content.
+  func opaqueSheetBackground() -> some View {
+    presentationBackground(Color(.systemGroupedBackground))
   }
 
   /// Card on a grouped background, used for wishes in the shared view.

@@ -46,7 +46,7 @@ Never commit the real `.env`.
 | `JWT_SECRET` | Required; at least 32 characters. Keep it stable: changing it signs everyone out. |
 | `PUBLIC_URL` | Public origin, e.g. `https://wishlist.example.com`; used in messenger previews. |
 | `WISHLIST_PORT` | Host binding; use `127.0.0.1:8080` with a reverse proxy on the same host. |
-| `TRUST_PROXY` | Number of proxies in front of the container: `1` behind your HTTPS proxy, empty without one. The [separate containers](#separate-containers-deprecated) need one more (`2`). |
+| `TRUST_PROXY` | Number of proxies in front of the container: `1` behind your HTTPS proxy, empty without one. |
 | `CORS_ORIGINS` | Additional allowed origins; usually empty because the web app is served from the same origin. |
 | `SCRAPER_ACCEPT_LANGUAGE` | Language requested from shops when reading product pages. |
 | `IMAGE_CACHE_DIR` | Directory to store cached images; default `data/image-cache`. Relative to the data volume. |
@@ -82,25 +82,12 @@ or **App status** (`/status`) for the installed frontend version and connected b
 For a local, non-HTTPS trial, set `WISHLIST_PORT=8080`, `PUBLIC_URL=http://localhost:8080`
 and leave `TRUST_PROXY` empty, then open `http://localhost:8080`.
 
-### Separate containers (deprecated)
+### Switch from the separate containers
 
-Until 1.4.0, Wishlist ran as two containers: `api` (backend) and `web` (nginx). Both images are still
-published with every release, so existing installations keep working, but they will be dropped in a
-future major version. [docker-compose.split.yml](docker-compose.split.yml) describes that setup
-(`docker compose -f docker-compose.split.yml …`); there `TRUST_PROXY=2` behind an HTTPS proxy.
-
-| Setup | Images | Host port |
-| --- | --- | --- |
-| One container (recommended) | `ghcr.io/marchein/whateverwishlist` | 8080 |
-| Separate containers (deprecated) | `ghcr.io/marchein/whateverwishlist-api` + `-web` | 8080 |
-
-Older Compose files referred to `ghcr.io/marchein/wishlist-api`/`-web`, the names from before the
-repository was renamed. Those images no longer receive updates; switch to one of the setups above.
-
-### Switch to the single container
-
-Both setups use the same Compose project and data volume (`wishlist_data`), so nothing has to be copied.
-Make a [backup](#back-up-and-restore) first, then in your deployment directory:
+Until 1.4.3, Wishlist was also published as two images, `whateverwishlist-api` and `whateverwishlist-web`
+(before that `wishlist-api`/`wishlist-web`). Since 1.5.0 there is only the single image; the old ones no
+longer receive updates. The new setup uses the same Compose project and data volume (`wishlist_data`), so
+nothing has to be copied. Make a [backup](#back-up-and-restore) first, then in your deployment directory:
 
 ```bash
 docker compose down
@@ -111,7 +98,8 @@ docker compose up -d --no-build --remove-orphans
 ```
 
 Your reverse proxy keeps pointing to port 8080. Commands that used the `api` service now use `app`.
-To go back, run `docker compose down`, restore your previous Compose file and set `TRUST_PROXY=2` again.
+To go back, run `docker compose down`, restore your previous Compose file, pin both images to `1.4.3` and set
+`TRUST_PROXY=2` again.
 
 ## Update or roll back
 
@@ -129,7 +117,7 @@ from the server as well.
 
 - `latest` follows the newest tagged release.
 - To pin or roll back, change the image tag in [docker-compose.yml](docker-compose.yml) to a release,
-  e.g. `:1.4.1`, then run the commands above. (Separate containers: change both tags to the same release.)
+  e.g. `:1.5.0`, then run the commands above.
 - Database migrations run automatically. Rolling back an image does not reverse migrations;
   restore the matching pre-upgrade backup if an older release cannot use the upgraded database.
 - `docker compose down` stops the stack without deleting data. **Do not use `down -v`** unless
@@ -139,7 +127,6 @@ from the server as well.
 
 These are **local operator commands**, not public HTTP endpoints. Anyone able to run commands in the
 container already has administrative access to the database. Run these from your deployment directory.
-With the [separate containers](#separate-containers-deprecated), use the `api` service instead of `app`.
 
 ### List every user and their wishlists
 
@@ -350,9 +337,9 @@ docker compose up -d --no-build
 ## Build and publish on GitHub
 
 The [Docker images workflow](.github/workflows/docker.yml) runs tests, frontend lint, production
-builds, a development frontend build and a smoke test of the all-in-one image on every branch push and
+builds, a development frontend build and a smoke test of the image on every branch push and
 release-tag push. Pull request events do not trigger a separate run, avoiding duplicate checks for branch
-pushes. It publishes the all-in-one image and the deprecated backend and frontend images for
+pushes. It publishes the image for
 `linux/amd64` and `linux/arm64` only when a `vMAJOR.MINOR.PATCH` tag is pushed or the workflow is run
 manually.
 It uses the built-in `GITHUB_TOKEN` with package-write permission; no registry secret is needed.
@@ -378,22 +365,19 @@ that does not match them. Both the frontend and backend report their own package
 In GitHub, watch **Actions → Docker images**. A successful tagged run publishes:
 
 ```text
-ghcr.io/marchein/whateverwishlist:1.0.4      :1.0  :1  :latest  :sha-<commit>
-ghcr.io/marchein/whateverwishlist-api:1.0.4  :1.0  :1  :latest  :sha-<commit>   (deprecated)
-ghcr.io/marchein/whateverwishlist-web:1.0.4  :1.0  :1  :latest  :sha-<commit>   (deprecated)
+ghcr.io/marchein/whateverwishlist:1.0.4  :1.0  :1  :latest  :sha-<commit>
 ```
 
 New GHCR packages may be private. Make them public in their package settings or authenticate on the
 deployment host as described above. For forks, the workflow uses your repository's image names;
-update the Compose image names accordingly.
+update the Compose image name accordingly.
 
 For an untagged preview build, use **Actions → Docker images → Run workflow** on the desired branch.
 Manual runs publish `sha-<commit>` images but **do not update `latest`**. Pin the Compose image to
 that SHA tag to test it. Use a new version/tag for a release; do not move an existing release tag.
 
-To publish the all-in-one image for a release that was tagged before it existed, run the workflow on
-`main` with **version** set (e.g. `1.4.1`). That version must match the package versions; only the
-all-in-one image is published, with the release tags and `latest`.
+To publish the image of a release again, run the workflow on `main` with **version** set (e.g. `1.5.0`).
+That version must match the package versions; the release tags and `latest` then point to the new build.
 
 ## Install as an app
 
@@ -422,6 +406,13 @@ separate section on the start page below the user's own wishlists. Owners can se
 (display names only) and remove individual followers. When regenerating the share link, the owner
 chooses whether followers keep the list (their start page then points to the new link) or are removed.
 Removing a follower does not revoke the link itself; regenerate it to do that.
+
+Owners can move wishes to another of their lists, for example what's left after Christmas to the birthday
+list: one wish from its editor, or several with **Select** above the wishes (`POST /api/wishlists/:id/items/move`,
+all or nothing). Purchases stay with the wish, so guests of the new list see what was already bought; the
+owner is told that this happens in general, never whether it applies.
+
+A click on a wish's picture opens its shop page, for owners and guests; with several links a dialog lists them.
 
 Shop-link import supports common product metadata, with manual entry when a shop blocks access.
 

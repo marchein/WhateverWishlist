@@ -20,7 +20,7 @@ export function createApp(db: DB, { webDir = config.webDir }: { webDir?: string 
   app.set('trust proxy', config.trustProxy);
   app.disable('x-powered-by');
 
-  // All-in-one image: the web app comes from the same server. Mounted before helmet, whose
+  // The web app comes from the same server. Mounted before helmet, whose
   // Content-Security-Policy is meant for API responses, not for the app's pages.
   if (webDir) app.use(frontendRouter({ dir: webDir, db, ios: config.ios, publicUrl: config.publicUrl }));
 
@@ -47,7 +47,7 @@ export function createApp(db: DB, { webDir = config.webDir }: { webDir?: string 
   app.get('/api/health', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ ok: true, version });
   });
-  app.use(appLinksRouter(config.ios, config.publicUrl));
+  app.use(appLinksRouter(config.ios));
   app.use('/api/auth', authLimiter, authRouter(db));
   app.use('/api/wishlists', wishlistsRouter(db));
   app.use('/api/shared', sharedWriteLimiter, sharedRouter(db));

@@ -31,6 +31,7 @@ import {
   sparklesOutline,
   star,
   starOutline,
+  swapHorizontalOutline,
   trashOutline,
   warningOutline,
 } from 'ionicons/icons';
@@ -68,6 +69,7 @@ export function registerAppIcons(): void {
     sparklesOutline,
     star,
     starOutline,
+    swapHorizontalOutline,
     trashOutline,
     warningOutline,
   });

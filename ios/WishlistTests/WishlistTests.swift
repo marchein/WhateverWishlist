@@ -124,6 +124,11 @@ private func item(
     #expect(de.errorMessage(unknown) == de.t(.errorsUNKNOWN))
   }
 
+  @Test func linksToTheSameShopAreToldApart() {
+    #expect(AppHostname.labels(["https://shop.com/red", "https://www.shop.com/blue/", "https://a.de/1"])
+      == ["shop.com/red", "shop.com/blue", "a.de"])
+  }
+
   @Test func eventDatesAreCalendarDays() {
     let date = L10n.parseDate("2026-12-24")!
     #expect(Calendar.current.component(.day, from: date) == 24)

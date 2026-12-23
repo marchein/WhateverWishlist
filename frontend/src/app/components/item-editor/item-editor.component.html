@@ -211,7 +211,11 @@
   </form>
 
   @if (item) {
-    <ion-button class="delete" expand="block" fill="clear" color="danger" (click)="delete()">
+    <ion-button class="move" expand="block" fill="outline" [disabled]="saving()" (click)="move()">
+      <ion-icon slot="start" name="swap-horizontal-outline" />
+      {{ 'move.toOtherList' | t }}
+    </ion-button>
+    <ion-button class="delete" expand="block" fill="clear" color="danger" [disabled]="saving()" (click)="delete()">
       <ion-icon slot="start" name="trash-outline" />
       {{ 'editor.deleteWish' | t }}
     </ion-button>

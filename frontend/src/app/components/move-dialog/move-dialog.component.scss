@@ -1,0 +1,39 @@
+.targets {
+  max-height: 40dvh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--ion-color-step-150, #d9d9de);
+  border-radius: 12px;
+
+  ion-item:last-child {
+    --border-width: 0;
+    --inner-border-width: 0;
+  }
+
+  h3 {
+    font-weight: 600;
+  }
+}
+
+.new-list {
+  display: flex;
+  gap: 8px;
+
+  input {
+    flex: 1;
+  }
+
+  ion-button {
+    flex: none;
+    min-height: 48px;
+    margin: 0;
+    --border-radius: 10px;
+  }
+}
+
+.cancel {
+  min-height: 48px;
+  margin: 24px 0 0;
+  --border-radius: 10px;
+}

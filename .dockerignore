@@ -1,4 +1,4 @@
-# Context of the all-in-one image (Dockerfile in this directory).
+# Context of the image (Dockerfile in this directory).
 **/node_modules
 **/.DS_Store
 .git

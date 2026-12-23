@@ -101,6 +101,22 @@ export const de: Translations = {
   'detail.delete.header': 'Diese Wunschliste löschen?',
   'detail.delete.message': 'Alle Wünsche und der Teilen-Link sind danach endgültig weg.',
 
+  'select.start': 'Auswählen',
+  'select.all': 'Alle auswählen',
+  'select.none': 'Auswahl aufheben',
+  'select.count': '{count} ausgewählt',
+
+  'links.open': 'Shop-Seite öffnen: {title}',
+  'links.choose': 'Welchen Link möchtest du öffnen?',
+
+  'move.action': 'Verschieben',
+  'move.toOtherList': 'In andere Liste verschieben',
+  'move.header': { one: '{count} Wunsch verschieben', other: '{count} Wünsche verschieben' },
+  'move.hint': 'Wähle eine Liste. Hat jemand einen Wunsch schon als gekauft markiert, bleibt das beim Wunsch erhalten.',
+  'move.empty': 'Du hast noch keine andere Wunschliste. Lege hier eine an:',
+  'move.newPlaceholder': 'z. B. Geburtstag',
+  'move.done': { one: '{count} Wunsch nach „{title}“ verschoben.', other: '{count} Wünsche nach „{title}“ verschoben.' },
+
   'editor.newTitle': 'Neuer Wunsch',
   'editor.editTitle': 'Wunsch bearbeiten',
   'editor.paste.label': 'Link einfügen',
@@ -260,6 +276,7 @@ export const de: Translations = {
   'errors.PURCHASE_NOT_FOUND': 'Diesen Kauf gibt es nicht mehr.',
   'errors.FOLLOWER_NOT_FOUND': 'Diese Person folgt der Liste nicht mehr.',
   'errors.OWN_WISHLIST': 'Das ist deine eigene Wunschliste – kein Spicken, was gekauft wurde!',
+  'errors.SAME_WISHLIST': 'Die Wünsche sind schon auf dieser Liste.',
   'errors.NAME_REQUIRED': 'Bitte gib deinen Namen an.',
   'errors.ALREADY_BOUGHT': 'Dieser Wunsch wurde bereits gekauft.',
   'errors.NOT_ENOUGH_REMAINING': 'Nur noch {remaining} offen.',

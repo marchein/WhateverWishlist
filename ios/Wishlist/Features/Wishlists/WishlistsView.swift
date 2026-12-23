@@ -323,6 +323,7 @@ struct CreateWishlistSheet: View {
       .onAppear { focused = true }
     }
     .presentationDetents(hasDate ? [.large] : [.medium, .large])
+    .opaqueSheetBackground()
     .interactiveDismissDisabled(saving)
     .toastHost()
   }

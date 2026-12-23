@@ -183,22 +183,28 @@ struct GuestWishlistView: View {
   // MARK: Sections
 
   private var previewBanner: some View {
-    HStack(spacing: 12) {
-      Image(systemName: "eye")
-        .font(.title3)
-        .foregroundStyle(.tint)
-      Text(l10n.t(.sharedPreviewHint))
-        .font(.subheadline)
-        .frame(maxWidth: .infinity, alignment: .leading)
-      Button(l10n.t(.sharedPreviewExit)) {
+    VStack(spacing: 14) {
+      HStack(spacing: 12) {
+        Image(systemName: "eye")
+          .font(.title3)
+          .foregroundStyle(.tint)
+        Text(l10n.t(.sharedPreviewHint))
+          .font(.subheadline)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      // On a line of its own: next to the text, the label breaks into a cramped two-line button.
+      Button {
         withAnimation { previewing = false }
+      } label: {
+        Text(l10n.t(.sharedPreviewExit))
+          .font(.subheadline.weight(.semibold))
+          .frame(maxWidth: .infinity)
       }
       .prominentButtonStyle()
-      .controlSize(.small)
       .accessibilityIdentifier("guest.exitPreview")
     }
     .padding(14)
-    .glassSurface(in: .rect(cornerRadius: 22), tint: .accentColor)
+    .glassSurface(in: .rect(cornerRadius: 28), tint: .accentColor)
   }
 
   private func hero(_ data: SharedWishlist) -> some View {
@@ -363,6 +369,8 @@ private struct FollowButtonStyle: ViewModifier {
 struct SortMenu: View {
   @Environment(L10n.self) private var l10n
   @Binding var sort: ItemSort
+  /// Shows only the current order, for tight rows.
+  var compact = false
 
   var body: some View {
     Menu {
@@ -370,12 +378,15 @@ struct SortMenu: View {
         ForEach(ItemSort.allCases) { Text(l10n.t($0.label)).tag($0) }
       }
     } label: {
-      Label("\(l10n.t(.sharedSortLabel)): \(l10n.t(sort.label))", systemImage: "arrow.up.arrow.down")
+      Label(compact ? l10n.t(sort.label) : title, systemImage: "arrow.up.arrow.down")
         .font(.subheadline)
     }
     .menuActionDismissBehavior(.automatic)
+    .accessibilityLabel(title)
     .accessibilityIdentifier("sort.menu")
   }
+
+  private var title: String { "\(l10n.t(.sharedSortLabel)): \(l10n.t(sort.label))" }
 }
 
 /// One wish as guests see it, with purchase status and history.
@@ -395,13 +406,11 @@ struct SharedItemCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       if let url = model.config.assetURL(item.displayImageUrl) {
-        RemoteImage(url: url, contentMode: .fit, maxPointSize: ImageSize.card)
-          .frame(maxWidth: .infinity)
-          .frame(height: 200)
-          .padding(12)
-          .background(Color.white)
-          .clipped()
-          .accessibilityHidden(true)
+        if item.links.isEmpty {
+          picture(url).accessibilityHidden(true)
+        } else {
+          LinkedPicture(item: item) { picture(url) }
+        }
       }
 
       VStack(alignment: .leading, spacing: 10) {
@@ -460,7 +469,8 @@ struct SharedItemCard: View {
             // On the label only: on the group, iOS 27 passes it on to every entry and their undo buttons.
             Text(l10n.t(.sharedHistory, count: purchases.count))
               .font(.subheadline)
-              .foregroundStyle(.secondary)
+              // The color, not the style: the group's label turns the style into a faint accent color.
+              .foregroundStyle(Color.secondary)
               .accessibilityIdentifier("history.\(item.title)")
           }
         }
@@ -470,6 +480,15 @@ struct SharedItemCard: View {
     .cardBackground()
     .clipShape(.rect(cornerRadius: 24))
     .opacity(done ? 0.6 : 1)
+  }
+
+  private func picture(_ url: URL) -> some View {
+    RemoteImage(url: url, contentMode: .fit, maxPointSize: ImageSize.card)
+      .frame(maxWidth: .infinity)
+      .frame(height: 200)
+      .padding(12)
+      .background(Color.white)
+      .clipped()
   }
 
   @ViewBuilder
@@ -515,7 +534,8 @@ struct SharedItemCard: View {
       .font(.caption.weight(.semibold))
       .padding(.horizontal, 10)
       .padding(.vertical, 5)
-      .foregroundStyle(color)
+      // Plain orange and green are too pale for small text.
+      .foregroundStyle(color.mix(with: .primary, by: 0.45))
       .background(color.opacity(0.15), in: .capsule)
       .accessibilityIdentifier("status.\(item.title)")
   }
@@ -618,6 +638,7 @@ struct MarkBoughtSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
+    .opaqueSheetBackground()
     .toastHost()
   }
 

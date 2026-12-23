@@ -31,6 +31,7 @@ struct ItemEditorView: View {
   @State private var imageFailed = false
   @State private var photo: PhotosPickerItem?
   @State private var confirmingDelete = false
+  @State private var choosingTarget = false
   @State private var attempted = false
   @FocusState private var focus: Field?
 
@@ -65,6 +66,15 @@ struct ItemEditorView: View {
         linksSection
         notesSection
         if item != nil {
+          Section {
+            Button {
+              if validate() { choosingTarget = true }
+            } label: {
+              Label(l10n.t(.moveToOtherList), systemImage: "arrow.right.arrow.left").frame(maxWidth: .infinity)
+            }
+            .disabled(saving || uploading)
+            .accessibilityIdentifier("editor.move")
+          }
           Section {
             Button(role: .destructive) {
               confirmingDelete = true
@@ -103,6 +113,9 @@ struct ItemEditorView: View {
         Button(l10n.t(.commonDelete), role: .destructive) { Task { await delete() } }
       } message: {
         Text(l10n.t(.editorDeleteMessage))
+      }
+      .sheet(isPresented: $choosingTarget) {
+        MoveTargetSheet(sourceID: wishlistID, count: 1) { target in Task { await move(to: target) } }
       }
       .onChange(of: photo) { _, newValue in
         guard let newValue else { return }
@@ -157,6 +170,7 @@ struct ItemEditorView: View {
         Task { await fetchDetails() }
       }
       .labelStyle(.titleAndIcon)
+      .tint(.accentFill)
       .disabled(scraping)
     } header: {
       Text(l10n.t(.editorPasteLabel))
@@ -269,7 +283,7 @@ struct ItemEditorView: View {
 
   private var pictureSection: some View {
     Section {
-      HStack(alignment: .top, spacing: 14) {
+      HStack(spacing: 14) {
         Group {
           if let previewURL, !imageFailed {
             RemoteImage(url: previewURL, contentMode: .fit, maxPointSize: ImageSize.editor) { imageFailed = true }
@@ -289,7 +303,7 @@ struct ItemEditorView: View {
           }
         }
 
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
           TextField("https://…", text: $imageUrl)
             .focused($focus, equals: .imageUrl)
             .accessibilityIdentifier("editor.imageUrl")
@@ -297,20 +311,31 @@ struct ItemEditorView: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .font(.subheadline)
-          HStack {
+          HStack(spacing: 10) {
             let uploadTitle = l10n.t(.editorUpload)
             PhotosPicker(selection: $photo, matching: .images, photoLibrary: .shared()) {
-              Label(uploadTitle, systemImage: "photo.badge.plus")
+              // Not a Label: in a list, that colors the icon differently and sets it far apart.
+              HStack(spacing: 6) {
+                Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
+                Text(uploadTitle)
+              }
+              .frame(height: 22)
             }
-            .secondaryButtonStyle()
-            .controlSize(.small)
             .disabled(uploading)
             if !imageUrl.isEmpty {
-              Button(l10n.t(.editorRemove), role: .destructive) { withAnimation { imageUrl = "" } }
-                .buttonStyle(.borderless)
-                .font(.subheadline)
+              Button(role: .destructive) {
+                withAnimation { imageUrl = "" }
+              } label: {
+                Image(systemName: "trash").foregroundStyle(.red).frame(height: 22)
+              }
+              .accessibilityLabel(l10n.t(.editorRemove))
+              .accessibilityIdentifier("editor.removeImage")
             }
           }
+          .font(.subheadline)
+          .foregroundStyle(.primary)
+          .secondaryButtonStyle()
+          .controlSize(.small)
         }
       }
       .padding(.vertical, 4)
@@ -383,7 +408,7 @@ struct ItemEditorView: View {
           Button {
             withAnimation { links.removeAll { $0 == link } }
           } label: {
-            Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+            Image(systemName: "xmark.circle.fill").foregroundStyle(Color.secondary)
           }
           .buttonStyle(.borderless)
           .accessibilityLabel(l10n.t(.editorRemoveLink))
@@ -535,13 +560,17 @@ struct ItemEditorView: View {
     newLink = ""
   }
 
-  private func save() async {
+  private func validate() -> Bool {
     attempted = true
     guard titleValid, priceValid, currencyValid else {
       model.show(errorMessage: l10n.t(titleValid ? .editorCheckFields : .editorTitleRequired))
-      return
+      return false
     }
-    let input = ItemInput(
+    return true
+  }
+
+  private var input: ItemInput {
+    ItemInput(
       title: title.trimmed,
       notes: notes.trimmed.isEmpty ? nil : notes.trimmed,
       imageUrl: imageUrl.trimmed.isEmpty ? nil : imageUrl.trimmed,
@@ -550,7 +579,10 @@ struct ItemEditorView: View {
       priority: priority,
       quantity: quantity,
       links: links)
+  }
 
+  private func save() async {
+    guard validate() else { return }
     saving = true
     defer { saving = false }
     do {
@@ -561,6 +593,22 @@ struct ItemEditorView: View {
       }
       onChange()
       dismiss()
+    } catch {
+      model.show(error: error)
+    }
+  }
+
+  /// Moves the wish to another list, keeping changes made in the form.
+  private func move(to target: Wishlist) async {
+    guard let item, !saving else { return }
+    saving = true
+    defer { saving = false }
+    do {
+      _ = try await model.api.updateItem(wishlistID: wishlistID, itemID: item.id, input)
+      let moved = try await model.api.moveItems(wishlistID: wishlistID, itemIDs: [item.id], to: target.id)
+      onChange()
+      dismiss()
+      model.show(success: l10n.t(.moveDone, count: moved, ["title": target.title]))
     } catch {
       model.show(error: error)
     }

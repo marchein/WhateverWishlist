@@ -57,6 +57,39 @@ struct PriorityStars: View {
   }
 }
 
+/// A wish's picture that opens its shop page; with several links an alert lists them.
+struct LinkedPicture<Content: View>: View {
+  @Environment(L10n.self) private var l10n
+  @Environment(\.openURL) private var openURL
+  let item: Item
+  @ViewBuilder var content: Content
+
+  @State private var choosing = false
+
+  var body: some View {
+    Button {
+      if item.links.count > 1 { choosing = true } else { open(item.links.first) }
+    } label: {
+      content.contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(l10n.t(.linksOpen, ["title": item.title]))
+    .accessibilityIdentifier("picture.\(item.title)")
+    .alert(l10n.t(.linksChoose), isPresented: $choosing) {
+      ForEach(Array(zip(item.links, AppHostname.labels(item.links))), id: \.0) { link, label in
+        Button(label) { open(link) }
+      }
+      Button(l10n.t(.commonCancel), role: .cancel) {}
+    } message: {
+      Text(item.title)
+    }
+  }
+
+  private func open(_ link: String?) {
+    if let link, let url = URL(string: link) { openURL(url) }
+  }
+}
+
 /// Rounded square used as leading visual in lists.
 struct Tile<Content: View>: View {
   var size: CGFloat = 44

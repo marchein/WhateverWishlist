@@ -111,12 +111,6 @@ export function sharedRouter(db: DB): Router {
     purchases: purchases.map((p) => toPurchaseDto(p, viewerId)),
   });
 
-  // HTML <meta> fragment for /s/<token>: added to index.html by the server (frontend.ts) and, for the
-  // deprecated separate web image, by nginx.
-  router.get('/:token/preview', (req, res) => {
-    res.type('html').set('Cache-Control', 'no-store').send(shareLinkPreview(db, req, req.params.token));
-  });
-
   router.get('/:token', async (req, res) => {
     const wishlist = getWishlist(req.params.token);
     const isOwner = req.user?.id === wishlist.owner_id;

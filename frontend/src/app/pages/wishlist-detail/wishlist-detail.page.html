@@ -70,18 +70,23 @@
           <h2 id="wishes-heading">{{ 'detail.wishes' | t }}</h2>
           @if (w.items.length) {
             <span class="count">{{ w.items.length }}</span>
-            <ion-select
-              class="sort"
-              interface="popover"
-              justify="end"
-              [label]="'shared.sort.label' | t"
-              [value]="sort()"
-              (ionChange)="setSort($event.detail.value)"
-            >
-              @for (option of sortOptions; track option.value) {
-                <ion-select-option [value]="option.value">{{ option.label | t }}</ion-select-option>
-              }
-            </ion-select>
+            <ion-button class="select" fill="clear" size="small" [disabled]="moving()" (click)="selecting() ? toggleAll() : startSelecting()">
+              {{ (selecting() ? (allSelected() ? 'select.none' : 'select.all') : 'select.start') | t }}
+            </ion-button>
+            @if (!selecting()) {
+              <ion-select
+                class="sort"
+                interface="popover"
+                justify="end"
+                [label]="'shared.sort.label' | t"
+                [value]="sort()"
+                (ionChange)="setSort($event.detail.value)"
+              >
+                @for (option of sortOptions; track option.value) {
+                  <ion-select-option [value]="option.value">{{ option.label | t }}</ion-select-option>
+                }
+              </ion-select>
+            }
           }
         </div>
 
@@ -96,32 +101,45 @@
         } @else {
           <ion-list class="card-list" lines="full">
             @for (item of sortedItems(); track item.id) {
-              <ion-item button detail="false" (click)="openEditor(item)">
-                <div slot="start" class="tile thumb" aria-hidden="true">
-                  @if (item.displayImageUrl) {
-                    <img [src]="item.displayImageUrl | assetUrl" alt="" />
+              @if (selecting()) {
+                <ion-item>
+                  <ng-container [ngTemplateOutlet]="thumb" [ngTemplateOutletContext]="{ $implicit: item }" />
+                  <ion-checkbox
+                    justify="space-between"
+                    [checked]="selected().has(item.id)"
+                    [disabled]="moving()"
+                    (ionChange)="setSelected(item, $event.detail.checked)"
+                  >
+                    <div class="wish">
+                      <ng-container [ngTemplateOutlet]="details" [ngTemplateOutletContext]="{ $implicit: item }" />
+                    </div>
+                  </ion-checkbox>
+                </ion-item>
+              } @else {
+                <!-- Not a button itself, so the picture can be one; a click anywhere else edits the wish. -->
+                <ion-item class="wish-row" (click)="openEditor(item)">
+                  @if (item.displayImageUrl && item.links.length) {
+                    <button
+                      slot="start"
+                      type="button"
+                      class="tile thumb open-link"
+                      [title]="'links.open' | t: { title: item.title }"
+                      [attr.aria-label]="'links.open' | t: { title: item.title }"
+                      (click)="$event.stopPropagation(); links.open(item)"
+                    >
+                      <img [src]="item.displayImageUrl | assetUrl" alt="" />
+                    </button>
                   } @else {
-                    <ion-icon name="gift-outline" />
+                    <ng-container [ngTemplateOutlet]="thumb" [ngTemplateOutletContext]="{ $implicit: item }" />
                   }
-                </div>
-                <ion-label>
-                  <h3>{{ item.title }}</h3>
-                  <p><app-priority-stars [value]="item.priority" /></p>
-                  @if (item.notes) {
-                    <p class="notes">{{ item.notes }}</p>
-                  }
-                  <p>
-                    {{ item.price | price: item.currency }}
-                    @if (item.quantity > 1) {
-                      · {{ item.quantity }}×
-                    }
-                    @if (item.links.length) {
-                      · {{ 'detail.linkCount' | t: { count: item.links.length } }}
-                    }
-                  </p>
-                </ion-label>
-                <ion-icon slot="end" name="create-outline" color="medium" aria-hidden="true" />
-              </ion-item>
+                  <button type="button" class="edit-wish">
+                    <ion-label>
+                      <ng-container [ngTemplateOutlet]="details" [ngTemplateOutletContext]="{ $implicit: item }" />
+                    </ion-label>
+                    <ion-icon name="create-outline" color="medium" aria-hidden="true" />
+                  </button>
+                </ion-item>
+              }
             }
           </ion-list>
         }
@@ -131,12 +149,62 @@
     <div class="loading"><ion-spinner /></div>
   }
 
-  <ion-fab class="wishlist-fab" slot="fixed" vertical="bottom" horizontal="end">
-    <ion-fab-button (click)="openEditor()" [title]="'detail.addWish' | t">
-      <ion-icon name="add" />
-    </ion-fab-button>
-  </ion-fab>
+  @if (!selecting()) {
+    <ion-fab class="wishlist-fab" slot="fixed" vertical="bottom" horizontal="end">
+      <ion-fab-button (click)="openEditor()" [title]="'detail.addWish' | t">
+        <ion-icon name="add" />
+      </ion-fab-button>
+    </ion-fab>
+  }
 </ion-content>
+
+@if (selecting()) {
+  <ion-footer class="selection-bar">
+    <ion-toolbar class="page-toolbar">
+      <ion-buttons slot="start">
+        <ion-button [disabled]="moving()" (click)="stopSelecting()">{{ 'common.cancel' | t }}</ion-button>
+      </ion-buttons>
+      <p class="selection-count" role="status">{{ 'select.count' | t: { count: selected().size } }}</p>
+      <ion-buttons slot="end">
+        <ion-button fill="solid" color="primary" [disabled]="!selected().size || moving()" (click)="moveSelected()">
+          @if (moving()) {
+            <ion-spinner name="dots" />
+          } @else {
+            <ion-icon slot="start" name="swap-horizontal-outline" />
+            {{ 'move.action' | t }}
+          }
+        </ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-footer>
+}
+
+<ng-template #thumb let-item>
+  <div slot="start" class="tile thumb" aria-hidden="true">
+    @if (item.displayImageUrl) {
+      <img [src]="item.displayImageUrl | assetUrl" alt="" />
+    } @else {
+      <ion-icon name="gift-outline" />
+    }
+  </div>
+</ng-template>
+
+<ng-template #details let-item>
+  <h3>{{ item.title }}</h3>
+  <p><app-priority-stars [value]="item.priority" /></p>
+  @if (item.notes) {
+    <p class="notes">{{ item.notes }}</p>
+  }
+  <p>
+    {{ item.price | price: item.currency }}
+    @if (item.quantity > 1) {
+      · {{ item.quantity }}×
+    }
+    @if (item.links.length) {
+      · {{ 'detail.linkCount' | t: { count: item.links.length } }}
+    }
+  </p>
+</ng-template>
 
 <ion-modal
   class="share-dialog"

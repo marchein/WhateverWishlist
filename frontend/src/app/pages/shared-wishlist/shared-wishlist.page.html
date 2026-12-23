@@ -98,7 +98,19 @@
       <ion-card [class.done]="!d.isOwner && isBought(item)">
         <div class="item">
           @if (item.displayImageUrl) {
-            <img class="image" [src]="item.displayImageUrl | assetUrl" alt="" />
+            @if (item.links.length) {
+              <button
+                type="button"
+                class="image open-link"
+                [title]="'links.open' | t: { title: item.title }"
+                [attr.aria-label]="'links.open' | t: { title: item.title }"
+                (click)="links.open(item)"
+              >
+                <img [src]="item.displayImageUrl | assetUrl" alt="" />
+              </button>
+            } @else {
+              <img class="image" [src]="item.displayImageUrl | assetUrl" alt="" />
+            }
           }
           <div class="info">
             <ion-card-header>

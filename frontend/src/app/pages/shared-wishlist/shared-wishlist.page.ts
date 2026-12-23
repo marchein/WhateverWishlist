@@ -38,6 +38,7 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18nService, LocalDatePipe, PricePipe, TranslatePipe } from '../../core/i18n/i18n';
 import type { Purchase, SharedItem, SharedWishlist } from '../../core/models';
+import { ItemLinks } from '../../core/item-links';
 import { AssetUrlPipe, HostnamePipe, NotifyService } from '../../core/ui';
 import { isFullyBought, SORT_OPTIONS, sortItems, type Sort } from './sort-items';
 import { WishlistDetailPage } from '../wishlist-detail/wishlist-detail.page';
@@ -94,6 +95,7 @@ export class SharedWishlistPage implements ViewWillEnter {
   private readonly notify = inject(NotifyService);
   protected readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
+  protected readonly links = inject(ItemLinks);
 
   /** Bound from the :token route parameter. */
   readonly token = input.required<string>();

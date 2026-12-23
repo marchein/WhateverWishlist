@@ -116,6 +116,20 @@ final class APIClient {
     let _: EmptyResponse = try await send("DELETE", "/wishlists/\(segment(wishlistID))/items/\(segment(itemID))")
   }
 
+  /// Moves wishes to another own list, all or nothing. Returns how many were moved.
+  func moveItems(wishlistID: String, itemIDs: [String], to targetID: String) async throws -> Int {
+    struct Body: Encodable {
+      let itemIds: [String]
+      let targetWishlistId: String
+    }
+    struct Result: Decodable {
+      let moved: Int
+    }
+    let result: Result = try await send(
+      "POST", "/wishlists/\(segment(wishlistID))/items/move", body: Body(itemIds: itemIDs, targetWishlistId: targetID))
+    return result.moved
+  }
+
   // MARK: Adding items
 
   /// `page` is the page as Safari shows it (share extension); the server then reads it first.

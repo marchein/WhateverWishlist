@@ -94,6 +94,12 @@ export class ApiService {
   deleteItem(wishlistId: string, itemId: string) {
     return this.delete(`/wishlists/${encodeURIComponent(wishlistId)}/items/${encodeURIComponent(itemId)}`);
   }
+  moveItems(wishlistId: string, itemIds: string[], targetWishlistId: string) {
+    return this.post<{ moved: number }>(`/wishlists/${encodeURIComponent(wishlistId)}/items/move`, {
+      itemIds,
+      targetWishlistId,
+    });
+  }
 
   // Helpers for adding items
   /** `page` is a snapshot of the page as the user's browser shows it (see page-capture.ts). */

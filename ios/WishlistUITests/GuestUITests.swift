@@ -12,6 +12,14 @@ final class GuestUITests: WishlistUITestCase {
     waitFor(element("guest.login"))
   }
 
+  func testPictureListsSeveralShops() {
+    launch()
+    openSharedLink()
+    reveal(element("picture.Espresso cups")).tap()
+    waitFor(app.alerts.buttons["other.example"]).tap()
+    waitForBrowser(covering: element("picture.Espresso cups"))
+  }
+
   func testUnknownLinkShowsNotFound() {
     launch()
     openSharedLink("doesNotExist123")
