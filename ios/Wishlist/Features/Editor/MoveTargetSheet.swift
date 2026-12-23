@@ -70,6 +70,7 @@ struct MoveTargetSheet: View {
       .task { await load() }
     }
     .presentationDetents([.medium, .large])
+    .opaqueSheetBackground()
     .interactiveDismissDisabled(creating)
     .toastHost()
   }

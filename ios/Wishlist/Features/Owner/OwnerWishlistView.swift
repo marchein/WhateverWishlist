@@ -207,7 +207,7 @@ struct OwnerWishlistView: View {
               } label: {
                 Label(l10n.t(.editWish), systemImage: "pencil")
               }
-              .tint(.accentColor)
+              .tint(.accentFill)
             }
           }
           .swipeActions(edge: .leading) {
@@ -262,7 +262,7 @@ struct OwnerWishlistView: View {
                 .textCase(nil)
                 .accessibilityIdentifier("owner.select")
             }
-            SortMenu(sort: $sort).textCase(nil)
+            SortMenu(sort: $sort, compact: true).textCase(nil)
           }
         }
       }
@@ -296,12 +296,14 @@ struct OwnerWishlistView: View {
       Button {
         moveRequest = MoveRequest(itemIDs: Array(selected))
       } label: {
-        Label(
-          selected.isEmpty ? l10n.t(.moveAction) : l10n.t(.moveHeader, count: selected.count),
-          systemImage: "arrow.right.arrow.left"
-        )
-        .labelStyle(.titleAndIcon)
+        // Not a Label: replacing the "add" button in the toolbar, iOS 26 reduces it to its icon.
+        HStack {
+          Image(systemName: "arrow.right.arrow.left")
+          Text(selected.isEmpty ? l10n.t(.moveAction) : l10n.t(.moveHeader, count: selected.count))
+        }
+        .fixedSize()
         .padding(.horizontal, 6)
+        .modifier(WhiteLabel())
       }
       .prominentButtonStyle()
       .disabled(selected.isEmpty || moving)
@@ -364,6 +366,7 @@ struct OwnerWishlistView: View {
         Label(l10n.t(.detailAddWish), systemImage: "plus")
           .labelStyle(.titleAndIcon)
           .padding(.horizontal, 6)
+          .modifier(WhiteLabel())
       }
       .prominentButtonStyle()
       .matchedTransitionSource(id: EditorTarget.newID, in: zoom)
@@ -687,7 +690,8 @@ struct FollowersSheet: View {
       .navigationTitle(l10n.t(.detailFollowersTitle))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        // Not .confirmationAction, which fills the button with the light accent color of dark mode.
+        ToolbarItem(placement: .topBarTrailing) {
           CloseButton { dismiss() }
         }
       }
@@ -704,6 +708,7 @@ struct FollowersSheet: View {
       .task { await load() }
     }
     .presentationDetents([.medium, .large])
+    .opaqueSheetBackground()
     .toastHost()
   }
 
@@ -786,6 +791,7 @@ struct RegenerateLinkSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
+    .opaqueSheetBackground()
     .interactiveDismissDisabled(busy)
     .toastHost()
   }

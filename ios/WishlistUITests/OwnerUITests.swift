@@ -105,9 +105,8 @@ final class OwnerUITests: WishlistUITestCase {
     waitForAbsence(app.alerts.firstMatch)
     XCTAssertFalse(element("picture.Wool socks").exists)
 
-    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     reveal(element("picture.Cookbook")).tap()
-    XCTAssertTrue(safari.wait(for: .runningForeground, timeout: Self.defaultTimeout))
+    waitForBrowser(covering: element("picture.Cookbook"))
   }
 
   func testMoveWishFromEditorToNewList() {

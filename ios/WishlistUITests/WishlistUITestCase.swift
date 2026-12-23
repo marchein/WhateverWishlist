@@ -70,6 +70,19 @@ class WishlistUITestCase: XCTestCase {
     return element
   }
 
+  /// Web links open in Safari, or since iOS 27 in a browser sheet that covers the app's own content.
+  func waitForBrowser(covering element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    let opened = XCTNSPredicateExpectation(
+      predicate: NSPredicate { [app] _, _ in
+        MainActor.assumeIsolated {
+          safari.state == .runningForeground || (!app!.alerts.firstMatch.exists && !element.isHittable)
+        }
+      }, object: nil)
+    XCTAssertEqual(
+      XCTWaiter().wait(for: [opened], timeout: Self.defaultTimeout), .completed, "No browser opened", file: file, line: line)
+  }
+
   /// Keeps what was on screen with the test report, so failures can be understood without rerunning.
   func attachHierarchy() {
     let attachment = XCTAttachment(string: app.debugDescription)

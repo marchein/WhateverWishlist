@@ -170,6 +170,7 @@ struct ItemEditorView: View {
         Task { await fetchDetails() }
       }
       .labelStyle(.titleAndIcon)
+      .tint(.accentFill)
       .disabled(scraping)
     } header: {
       Text(l10n.t(.editorPasteLabel))
@@ -282,7 +283,7 @@ struct ItemEditorView: View {
 
   private var pictureSection: some View {
     Section {
-      HStack(alignment: .top, spacing: 14) {
+      HStack(spacing: 14) {
         Group {
           if let previewURL, !imageFailed {
             RemoteImage(url: previewURL, contentMode: .fit, maxPointSize: ImageSize.editor) { imageFailed = true }
@@ -302,7 +303,7 @@ struct ItemEditorView: View {
           }
         }
 
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
           TextField("https://…", text: $imageUrl)
             .focused($focus, equals: .imageUrl)
             .accessibilityIdentifier("editor.imageUrl")
@@ -310,20 +311,31 @@ struct ItemEditorView: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .font(.subheadline)
-          HStack {
+          HStack(spacing: 10) {
             let uploadTitle = l10n.t(.editorUpload)
             PhotosPicker(selection: $photo, matching: .images, photoLibrary: .shared()) {
-              Label(uploadTitle, systemImage: "photo.badge.plus")
+              // Not a Label: in a list, that colors the icon differently and sets it far apart.
+              HStack(spacing: 6) {
+                Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
+                Text(uploadTitle)
+              }
+              .frame(height: 22)
             }
-            .secondaryButtonStyle()
-            .controlSize(.small)
             .disabled(uploading)
             if !imageUrl.isEmpty {
-              Button(l10n.t(.editorRemove), role: .destructive) { withAnimation { imageUrl = "" } }
-                .buttonStyle(.borderless)
-                .font(.subheadline)
+              Button(role: .destructive) {
+                withAnimation { imageUrl = "" }
+              } label: {
+                Image(systemName: "trash").foregroundStyle(.red).frame(height: 22)
+              }
+              .accessibilityLabel(l10n.t(.editorRemove))
+              .accessibilityIdentifier("editor.removeImage")
             }
           }
+          .font(.subheadline)
+          .foregroundStyle(.primary)
+          .secondaryButtonStyle()
+          .controlSize(.small)
         }
       }
       .padding(.vertical, 4)
@@ -396,7 +408,7 @@ struct ItemEditorView: View {
           Button {
             withAnimation { links.removeAll { $0 == link } }
           } label: {
-            Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+            Image(systemName: "xmark.circle.fill").foregroundStyle(Color.secondary)
           }
           .buttonStyle(.borderless)
           .accessibilityLabel(l10n.t(.editorRemoveLink))

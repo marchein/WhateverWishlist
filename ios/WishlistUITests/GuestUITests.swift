@@ -12,6 +12,14 @@ final class GuestUITests: WishlistUITestCase {
     waitFor(element("guest.login"))
   }
 
+  func testPictureListsSeveralShops() {
+    launch()
+    openSharedLink()
+    reveal(element("picture.Espresso cups")).tap()
+    waitFor(app.alerts.buttons["other.example"]).tap()
+    waitForBrowser(covering: element("picture.Espresso cups"))
+  }
+
   func testUnknownLinkShowsNotFound() {
     launch()
     openSharedLink("doesNotExist123")
@@ -184,14 +192,5 @@ final class PerformanceUITests: WishlistUITestCase {
     let hittable = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: element)
     XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: Self.defaultTimeout), .completed, "\(element) is not hittable")
     return element
-  }
-
-  func testPictureListsSeveralShops() {
-    launch()
-    openSharedLink()
-    reveal(element("picture.Espresso cups")).tap()
-    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-    waitFor(app.alerts.buttons["other.example"]).tap()
-    XCTAssertTrue(safari.wait(for: .runningForeground, timeout: Self.defaultTimeout))
   }
 }

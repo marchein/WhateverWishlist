@@ -249,6 +249,7 @@ struct OpenLinkSheet: View {
             open()
           }
           .labelStyle(.titleAndIcon)
+          .tint(.accentFill)
         } footer: {
           Text(invalid ? l10n.t(.openLinkInvalid) : l10n.t(.openLinkHint))
             .foregroundStyle(invalid ? .red : .secondary)
@@ -270,6 +271,7 @@ struct OpenLinkSheet: View {
       .onChange(of: text) { invalid = false }
     }
     .presentationDetents([.medium])
+    .opaqueSheetBackground()
     .toastHost()
   }
 
