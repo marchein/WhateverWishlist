@@ -149,7 +149,7 @@ struct GuestWishlistView: View {
     .background(Color(.systemGroupedBackground))
     .refreshable { await reload() }
     .softScrollEdges()
-    .navigationTitle(data?.wishlist.title ?? l10n.t(.appTitle))
+    .navigationTitle(data?.wishlist.title ?? model.title(token: token) ?? (notFound ? l10n.t(.appTitle) : ""))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
     .sheet(item: $buying) { item in

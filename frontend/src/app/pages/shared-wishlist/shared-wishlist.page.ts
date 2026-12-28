@@ -36,6 +36,7 @@ import { LanguageSwitchComponent } from '../../components/language-switch.compon
 import { PriorityStarsComponent } from '../../components/priority-stars.component';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { RecentService } from '../../core/recent.service';
 import { I18nService, LocalDatePipe, PricePipe, TranslatePipe } from '../../core/i18n/i18n';
 import type { Purchase, SharedItem, SharedWishlist } from '../../core/models';
 import { ItemLinks } from '../../core/item-links';
@@ -95,12 +96,14 @@ export class SharedWishlistPage implements ViewWillEnter {
   private readonly notify = inject(NotifyService);
   protected readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
+  private readonly recent = inject(RecentService);
   protected readonly links = inject(ItemLinks);
 
   /** Bound from the :token route parameter. */
   readonly token = input.required<string>();
   readonly data = signal<SharedWishlist | null>(null);
   readonly notFound = signal(false);
+  readonly title = computed(() => this.data()?.wishlist.title ?? this.recent.title(this.token()));
   readonly revision = signal(0);
   /** Owner-only: show the guest layout. Purchases stay hidden because the API omits them for owners. */
   readonly previewing = signal(false);
@@ -127,7 +130,10 @@ export class SharedWishlistPage implements ViewWillEnter {
 
   async load(event?: RefresherCustomEvent): Promise<void> {
     try {
-      this.data.set(await this.api.getShared(this.token()));
+      const data = await this.api.getShared(this.token());
+      this.recent.rememberTitle({ shareToken: this.token(), title: data.wishlist.title });
+      this.recent.rememberName(data.wishlist.ownerId, data.wishlist.ownerName);
+      this.data.set(data);
       this.notFound.set(false);
       this.revision.update((value) => value + 1);
     } catch (error) {

@@ -32,6 +32,7 @@ import { LanguageSwitchComponent } from '../../components/language-switch.compon
 import { AuthService } from '../../core/auth.service';
 import { I18nService, LocalDatePipe, TranslatePipe } from '../../core/i18n/i18n';
 import type { FollowedUser, FollowedWishlist, Wishlist } from '../../core/models';
+import { RecentService } from '../../core/recent.service';
 import { NotifyService } from '../../core/ui';
 
 @Component({
@@ -71,6 +72,7 @@ export class WishlistsPage implements ViewWillEnter {
   private readonly api = inject(ApiService);
   private readonly nav = inject(NavController);
   private readonly notify = inject(NotifyService);
+  private readonly recent = inject(RecentService);
   protected readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly createModal = viewChild.required(IonModal);
@@ -106,6 +108,7 @@ export class WishlistsPage implements ViewWillEnter {
       this.wishlists.set(own);
       this.followed.set(followed);
       this.people.set(people);
+      this.recent.rememberStartPage(own, followed, people);
     } catch (error) {
       await this.notify.error(error);
     } finally {
@@ -147,6 +150,7 @@ export class WishlistsPage implements ViewWillEnter {
         eventDate: eventDate || null,
         isPublic,
       });
+      this.recent.rememberTitle(wishlist);
       await this.createModal().dismiss(undefined, 'confirm');
       this.creating.set(false);
       await this.nav.navigateForward(['/s', wishlist.shareToken]);

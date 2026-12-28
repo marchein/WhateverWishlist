@@ -3,7 +3,7 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/wishlists" [text]="'common.back' | t" />
     </ion-buttons>
-    <ion-title>{{ wishlist()?.title }}</ion-title>
+    <ion-title>{{ wishlist()?.title ?? knownTitle() }}</ion-title>
     <ion-buttons slot="end">
       <ion-button
         (click)="preview.emit()"
@@ -160,7 +160,7 @@
       </section>
     </div>
   } @else {
-    <div class="loading"><ion-spinner /></div>
+    <div class="late-spinner"><ion-spinner /></div>
   }
 
   @if (!selecting()) {

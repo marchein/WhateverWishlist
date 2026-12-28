@@ -34,7 +34,11 @@ nonisolated struct FollowedWishlist: Codable, Hashable, Identifiable, Sendable {
   var description: String?
   var eventDate: String?
   var shareToken: String
+  /// Not sent by servers before 1.6.0, like `ownerId` and `followedVia`.
+  var isPublic: Bool?
   var itemCount: Int?
+  var createdAt: String?
+  var ownerId: String?
   var ownerName: String
   /// "list" or "user"; the latter disappears by unfollowing the person, not the list.
   var followedVia: String?
@@ -55,6 +59,35 @@ nonisolated struct UserProfile: Codable, Hashable, Identifiable, Sendable {
   var isFollowing: Bool
   /// Public lists, plus private ones the viewer follows.
   var wishlists: [Wishlist]
+}
+
+extension UserProfile {
+  /// The start page holds every list a followed person's profile shows, so it can be put together from there,
+  /// in the server's order: lists with a date first, then the newest.
+  nonisolated init(following person: FollowedUser, lists: [FollowedWishlist]) {
+    let own = lists.filter { $0.ownerId == person.id }.sorted { a, b in
+      if (a.eventDate == nil) != (b.eventDate == nil) { return a.eventDate != nil }
+      if a.eventDate != b.eventDate { return (a.eventDate ?? "") < (b.eventDate ?? "") }
+      return (a.createdAt ?? "") > (b.createdAt ?? "")
+    }
+    self.init(
+      id: person.id, displayName: person.displayName, isSelf: false, isFollowing: true,
+      wishlists: own.map {
+        Wishlist(
+          id: $0.id, title: $0.title, description: $0.description, eventDate: $0.eventDate, shareToken: $0.shareToken,
+          isPublic: $0.isPublic, itemCount: $0.itemCount, createdAt: $0.createdAt ?? "", updatedAt: "")
+      })
+  }
+
+  /// Whether both look the same on screen.
+  func looksLike(_ other: UserProfile) -> Bool {
+    func comparable(_ profile: UserProfile) -> UserProfile {
+      var profile = profile
+      for index in profile.wishlists.indices { profile.wishlists[index].updatedAt = "" }
+      return profile
+    }
+    return comparable(self) == comparable(other)
+  }
 }
 
 nonisolated struct Purchase: Codable, Hashable, Identifiable, Sendable {

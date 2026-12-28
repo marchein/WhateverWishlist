@@ -1,6 +1,6 @@
-import * as cheerio from 'cheerio';
+import { textContent } from 'domutils';
+import { loadPage, plainText, type Page } from './dom.js';
 
-type CheerioAPI = cheerio.CheerioAPI;
 type Json = Record<string, unknown>;
 
 /** Where a value came from (stable code, translated by clients). */
@@ -99,13 +99,13 @@ function absoluteHttpUrl(value: unknown, base: string): string | undefined {
 
 function text(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const cleaned = cheerio.load(value).text().replace(/\s+/g, ' ').trim();
+  const cleaned = plainText(value).replace(/\s+/g, ' ').trim();
   return cleaned || undefined;
 }
 
 // ---- JSON-LD (schema.org) -------------------------------------------------------------
 
-function findJsonLdProducts($: CheerioAPI): Json[] {
+function findJsonLdProducts(page: Page): Json[] {
   const products: Json[] = [];
   const visit = (node: unknown) => {
     if (Array.isArray(node)) return node.forEach(visit);
@@ -116,13 +116,13 @@ function findJsonLdProducts($: CheerioAPI): Json[] {
     visit(obj['@graph']);
     visit(obj['mainEntity']);
   };
-  $('script[type="application/ld+json"]').each((_, el) => {
+  for (const script of page.all('script[type="application/ld+json"]')) {
     try {
-      visit(JSON.parse($(el).text()));
+      visit(JSON.parse(textContent(script)));
     } catch {
       // Broken JSON-LD is common; just ignore it.
     }
-  });
+  }
   return products;
 }
 
@@ -175,9 +175,9 @@ function brandOf(hostname: string): string {
 // ---- Main extraction ------------------------------------------------------------------
 
 export function extractFromHtml(html: string, pageUrl: string): Extracted {
-  const $ = cheerio.load(html);
+  const page = loadPage(html);
   const meta = (key: string) =>
-    text($(`meta[property="${key}"]`).attr('content') ?? $(`meta[name="${key}"]`).attr('content'));
+    text(page.attr(`meta[property="${key}"]`, 'content') ?? page.attr(`meta[name="${key}"]`, 'content'));
   const result: Extracted = { sources: {}, blocked: false };
   const hostname = new URL(pageUrl).hostname;
 
@@ -187,8 +187,8 @@ export function extractFromHtml(html: string, pageUrl: string): Extracted {
     result.sources[key] = source;
   };
 
-  const pageTitle = text($('title').first().text());
-  if ((pageTitle && BLOCKED_TITLE.test(pageTitle)) || $('form[action*="validateCaptcha"]').length) {
+  const pageTitle = text(page.text('title'));
+  if ((pageTitle && BLOCKED_TITLE.test(pageTitle)) || page.all('form[action*="validateCaptcha"]').length) {
     result.blocked = true;
     return result;
   }
@@ -198,7 +198,7 @@ export function extractFromHtml(html: string, pageUrl: string): Extracted {
   const brands = [result.siteName, brandOf(hostname)];
 
   // 1. Structured data – the most reliable source when present.
-  for (const product of findJsonLdProducts($)) {
+  for (const product of findJsonLdProducts(page)) {
     set('title', text(product['name']), 'structured-data');
     set('image', absoluteHttpUrl(jsonLdImage(product['image']), pageUrl), 'structured-data');
     let offer = jsonLdOffer(product['offers']);
@@ -213,9 +213,9 @@ export function extractFromHtml(html: string, pageUrl: string): Extracted {
   }
 
   // 2. Shop specific markup (Amazon doesn't ship Open Graph or JSON-LD for products).
-  set('title', text($('#productTitle').text()), 'product-page');
-  const amazonImage = $('#landingImage, #imgBlkFront, #ebooksImgBlkFront').first();
-  const dynamicImages = amazonImage.attr('data-a-dynamic-image');
+  set('title', text(page.text('#productTitle')), 'product-page');
+  const amazonImage = page.all('#landingImage, #imgBlkFront, #ebooksImgBlkFront')[0]?.attribs;
+  const dynamicImages = amazonImage?.['data-a-dynamic-image'];
   let largestDynamic: string | undefined;
   if (dynamicImages) {
     try {
@@ -227,15 +227,13 @@ export function extractFromHtml(html: string, pageUrl: string): Extracted {
   }
   set(
     'image',
-    absoluteHttpUrl(amazonImage.attr('data-old-hires') || largestDynamic || amazonImage.attr('src'), pageUrl),
+    absoluteHttpUrl(amazonImage?.['data-old-hires'] || largestDynamic || amazonImage?.['src'], pageUrl),
     'product-page',
   );
   const amazonPrice = text(
-    $(
+    page.text(
       '#corePrice_feature_div .a-offscreen, #corePriceDisplay_desktop_feature_div .a-offscreen, #priceblock_ourprice, #priceblock_dealprice, #price_inside_buybox',
-    )
-      .first()
-      .text(),
+    ),
   );
   if (amazonPrice && result.price === undefined) {
     const parsed = parsePrice(amazonPrice);
@@ -259,21 +257,20 @@ export function extractFromHtml(html: string, pageUrl: string): Extracted {
     result.currency = meta('product:price:currency') ?? meta('og:price:currency');
   }
 
-  const itemPrice = $('[itemprop="price"]').first();
-  if (itemPrice.length && result.price === undefined) {
-    const raw = itemPrice.attr('content') ?? itemPrice.text();
+  const itemPrice = page.all('[itemprop="price"]')[0];
+  if (itemPrice && result.price === undefined) {
+    const raw = itemPrice.attribs['content'] ?? textContent(itemPrice);
     const parsed = parsePrice(raw);
     set('price', parsed.amount, 'product-markup');
-    result.currency ??=
-      $('[itemprop="priceCurrency"]').first().attr('content') ?? parsed.currency;
+    result.currency ??= page.attr('[itemprop="priceCurrency"]', 'content') ?? parsed.currency;
   }
-  set('title', text($('[itemtype*="schema.org/Product"] [itemprop="name"]').first().text()), 'product-markup');
-  const itemImage = $('[itemtype*="schema.org/Product"] [itemprop="image"]').first();
-  set('image', absoluteHttpUrl(itemImage.attr('content') ?? itemImage.attr('src'), pageUrl), 'product-markup');
+  set('title', text(page.text('[itemtype*="schema.org/Product"] [itemprop="name"]')), 'product-markup');
+  const itemImage = page.all('[itemtype*="schema.org/Product"] [itemprop="image"]')[0]?.attribs;
+  set('image', absoluteHttpUrl(itemImage?.['content'] ?? itemImage?.['src'], pageUrl), 'product-markup');
 
   // 4. Last resort.
   set('title', pageTitle && stripBranding(pageTitle, brands), 'page-title');
-  set('image', absoluteHttpUrl($('link[rel="image_src"]').attr('href'), pageUrl), 'page');
+  set('image', absoluteHttpUrl(page.attr('link[rel="image_src"]', 'href'), pageUrl), 'page');
 
   if (result.currency) result.currency = result.currency.toUpperCase();
   return result;

@@ -212,6 +212,35 @@ private func item(
   }
 }
 
+@Suite struct ProfileTests {
+  private func list(_ id: String, date: String? = nil, created: String = "2026-01-01", owner: String = "ada")
+    -> FollowedWishlist
+  {
+    FollowedWishlist(
+      id: id, title: id, eventDate: date, shareToken: "\(id)-token", isPublic: true, itemCount: 1, createdAt: created,
+      ownerId: owner, ownerName: owner, followedVia: "user", followedAt: "2026-01-01")
+  }
+
+  @Test func isPutTogetherFromTheStartPageInTheServersOrder() {
+    let ada = FollowedUser(id: "ada", displayName: "Ada", followedAt: "2026-01-01", wishlistCount: 4)
+    let profile = UserProfile(
+      following: ada,
+      lists: [
+        list("old"), list("new", created: "2026-02-01"), list("later", date: "2027-12-24"),
+        list("sooner", date: "2027-03-14"), list("other", owner: "bob"),
+      ])
+    #expect(profile.wishlists.map(\.id) == ["sooner", "later", "new", "old"])
+    #expect(profile.isFollowing && !profile.isSelf)
+
+    // The time of the last change isn't shown, so it must not cause a redraw.
+    var fresh = profile
+    fresh.wishlists[0].updatedAt = "2026-03-01"
+    #expect(profile.looksLike(fresh))
+    fresh.wishlists[0].title = "Renamed"
+    #expect(!profile.looksLike(fresh))
+  }
+}
+
 @Suite struct InputParsingTests {
   @Test func prices() {
     let de = Locale(identifier: "de_DE")
