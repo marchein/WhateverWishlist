@@ -1,0 +1,82 @@
+<ion-header>
+  <ion-toolbar class="page-toolbar">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/wishlists" [text]="'common.back' | t" />
+    </ion-buttons>
+    <ion-title>{{ profile()?.displayName ?? ('app.title' | t) }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="app-surface">
+  <ion-refresher slot="fixed" (ionRefresh)="load($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  @if (profile(); as p) {
+    <div class="page-column">
+      <header class="profile">
+        <div class="avatar" aria-hidden="true">{{ p.displayName.charAt(0).toUpperCase() }}</div>
+        <h1>{{ p.displayName }}</h1>
+        @if (p.isSelf) {
+          <p>{{ 'profile.selfHint' | t }}</p>
+        } @else {
+          <p>{{ (p.isFollowing ? 'profile.followingHint' : 'profile.followHint') | t: { name: p.displayName } }}</p>
+          <ion-button
+            [fill]="p.isFollowing ? 'outline' : 'solid'"
+            [disabled]="busy()"
+            [attr.aria-pressed]="p.isFollowing"
+            (click)="toggleFollow()"
+          >
+            <ion-icon slot="start" [name]="p.isFollowing ? 'checkmark-circle' : 'person-add-outline'" />
+            {{ (p.isFollowing ? 'shared.following' : 'shared.follow') | t }}
+          </ion-button>
+        }
+      </header>
+
+      <section aria-labelledby="lists-heading">
+        <div class="section-header">
+          <h2 id="lists-heading">{{ 'profile.lists' | t }}</h2>
+          @if (p.wishlists.length) {
+            <span class="count">{{ p.wishlists.length }}</span>
+          }
+        </div>
+        @if (p.wishlists.length) {
+          <ion-list class="card-list" lines="full">
+            @for (wishlist of p.wishlists; track wishlist.id) {
+              <ion-item [routerLink]="['/s', wishlist.shareToken]" detail>
+                <div slot="start" class="tile own-tile" aria-hidden="true"><ion-icon name="gift-outline" /></div>
+                <ion-label>
+                  <h3>{{ wishlist.title }}</h3>
+                  <p>
+                    {{ 'wishlists.wishCount' | t: { count: wishlist.itemCount ?? 0 } }}
+                    @if (wishlist.eventDate) {
+                      · {{ wishlist.eventDate | localDate }}
+                    }
+                    @if (!wishlist.isPublic) {
+                      · <ion-icon class="visibility" name="lock-closed-outline" aria-hidden="true" />
+                      {{ 'visibility.private' | t }}
+                    }
+                  </p>
+                </ion-label>
+              </ion-item>
+            }
+          </ion-list>
+        } @else {
+          <div class="placeholder">
+            <ion-icon name="gift-outline" aria-hidden="true" />
+            <span>{{ (p.isSelf ? 'profile.selfEmpty' : 'profile.empty') | t: { name: p.displayName } }}</span>
+          </div>
+        }
+      </section>
+    </div>
+  } @else if (failed()) {
+    <div class="page-column">
+      <div class="placeholder">
+        <ion-icon name="alert-circle" aria-hidden="true" />
+        <span>{{ 'profile.notFound' | t }}</span>
+      </div>
+    </div>
+  } @else {
+    <div class="ion-text-center ion-padding"><ion-spinner /></div>
+  }
+</ion-content>

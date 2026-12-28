@@ -80,6 +80,8 @@ struct RootView: View {
         case .wishlist(let token):
           // A regular push: measured on an iPhone, the zoom from a list row always dropped a frame.
           SharedWishlistView(token: token)
+        case .profile(let userID):
+          ProfileView(userID: userID)
         case .status:
           StatusView()
             .crossFadeTransitionIfAvailable()

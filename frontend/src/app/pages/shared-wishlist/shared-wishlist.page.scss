@@ -11,8 +11,16 @@
     margin: 6px 0 0;
   }
 
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    margin-top: 8px;
+  }
+
   .follow {
-    margin: 12px 0 0;
+    margin: 0;
   }
 }
 

@@ -122,6 +122,32 @@ final class GuestUITests: WishlistUITestCase {
     waitForAbsence(text("Christmas 2026"))
   }
 
+  func testFollowPersonShowsTheirPublicLists() {
+    launch(scenario: "public", signedInAs: .bob)
+    waitFor(text("Christmas 2026"))
+    XCTAssertFalse(text("Birthday").exists, "A public list alone doesn't show up")
+    openList("Christmas 2026")
+    tap("guest.owner")
+    waitFor(text("Birthday"))
+    waitFor(text("Christmas 2026"))
+    XCTAssertFalse(text("Secret").exists)
+    // The button keeps its state, unlike the message, which a busy simulator can miss.
+    tap("profile.follow")
+    waitFor(app.buttons.matching(NSPredicate(format: "identifier == 'profile.follow' AND label == 'Following'")).firstMatch)
+
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    tap("guest.home")
+    reveal(text("Birthday"))
+    reveal(element("person.Ada")).tap()
+    let follow = waitFor(element("profile.follow"))
+    XCTAssertEqual(follow.label, "Following")
+    follow.tap()
+    waitFor(app.buttons.matching(NSPredicate(format: "identifier == 'profile.follow' AND label == 'Follow'")).firstMatch)
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    waitFor(text("Christmas 2026"))
+    waitForAbsence(text("Birthday"))
+  }
+
   func testLoginFromSharedListKeepsTheList() {
     launch()
     openSharedLink()

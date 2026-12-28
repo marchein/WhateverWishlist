@@ -163,6 +163,19 @@ final class OwnerUITests: WishlistUITestCase {
     waitFor(text("Xmas 2026"))
   }
 
+  func testMakeListPublicAndPrivateAgain() {
+    openChristmas()
+    let toggle = reveal(app.switches["owner.public"].firstMatch)
+    waitFor(toggle, toHaveValue: "0")
+    // The row is one element; only its trailing end is the switch itself.
+    let control = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5))
+    control.tap()
+    expectToast(containing: "is now public")
+    waitFor(toggle, toHaveValue: "1")
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    waitFor(text("Public"))
+  }
+
   func testPreviewAsGuestHidesPurchases() {
     openChristmas()
     tap("owner.preview")

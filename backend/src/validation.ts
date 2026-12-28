@@ -52,8 +52,8 @@ const wishlistFields = {
   eventDate: z.iso.date().nullish().transform((value) => value ?? null),
 };
 
-export const createWishlistSchema = z.object(wishlistFields);
-export const updateWishlistSchema = z.object(wishlistFields).partial();
+export const createWishlistSchema = z.object({ ...wishlistFields, isPublic: z.boolean().default(false) });
+export const updateWishlistSchema = z.object({ ...wishlistFields, isPublic: z.boolean() }).partial();
 
 // Old clients send no body: they don't know about followers, so the safe default is to remove them.
 export const regenerateShareTokenSchema = z.object({ keepFollowers: z.boolean().default(false) });

@@ -123,6 +123,7 @@ export function sharedRouter(db: DB): Router {
       title: wishlist.title,
       description: wishlist.description,
       eventDate: wishlist.event_date,
+      ownerId: wishlist.owner_id,
       ownerName: wishlist.owner_name,
     };
 

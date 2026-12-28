@@ -15,17 +15,38 @@ export interface Wishlist {
   description: string | null;
   eventDate: string | null;
   shareToken: string;
+  /** Public: also shown to people who follow the owner. Private: only with the link. */
+  isPublic: boolean;
   itemCount?: number;
   createdAt: string;
   updatedAt: string;
 }
 
-export type WishlistInput = Pick<Wishlist, 'title' | 'description' | 'eventDate'>;
+export type WishlistInput = Pick<Wishlist, 'title' | 'description' | 'eventDate' | 'isPublic'>;
 
-/** Someone else's list the user follows via its share link. */
+/** Someone else's list on the start page. */
 export interface FollowedWishlist extends Wishlist {
+  ownerId: string;
+  /** "list": saved through its share link. "user": public list of a followed person. */
+  followedVia: 'list' | 'user';
   ownerName: string;
   followedAt: string;
+}
+
+export interface FollowedUser {
+  id: string;
+  displayName: string;
+  followedAt: string;
+  wishlistCount: number;
+}
+
+export interface UserProfile {
+  id: string;
+  displayName: string;
+  isSelf: boolean;
+  isFollowing: boolean;
+  /** Public lists, plus private ones the viewer follows. */
+  wishlists: (Wishlist & { isFollowing: boolean })[];
 }
 
 export interface Item {
@@ -81,6 +102,7 @@ export interface SharedWishlist {
     title: string;
     description: string | null;
     eventDate: string | null;
+    ownerId: string;
     ownerName: string;
   };
   isOwner: boolean;

@@ -222,6 +222,20 @@ struct GuestWishlistView: View {
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
       }
+      if !data.isOwner, let ownerID = data.wishlist.ownerId {
+        Button {
+          if model.isLoggedIn { router.path.append(.profile(userID: ownerID)) } else { loggingIn = true }
+        } label: {
+          HStack(spacing: 6) {
+            Image(systemName: "person.crop.circle")
+            Text(l10n.t(.profileOpen, ["name": data.wishlist.ownerName]))
+            Image(systemName: "chevron.right").imageScale(.small)
+          }
+          .font(.subheadline.weight(.semibold))
+          .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("guest.owner")
+      }
       if !data.isOwner, model.isLoggedIn {
         let following = data.isFollowing == true
         Button {
@@ -354,7 +368,7 @@ struct GuestWishlistView: View {
   }
 }
 
-private struct FollowButtonStyle: ViewModifier {
+struct FollowButtonStyle: ViewModifier {
   let following: Bool
 
   func body(content: Content) -> some View {

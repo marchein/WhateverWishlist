@@ -93,6 +93,8 @@ export class WishlistDetailPage implements OnChanges {
   readonly preview = output<void>();
   protected readonly sortOptions = SORT_OPTIONS;
   readonly wishlist = signal<WishlistWithItems | null>(null);
+  readonly isPublic = signal(false);
+  readonly visibilityBusy = signal(false);
   readonly sharing = signal(false);
   readonly showingFollowers = signal(false);
   readonly regenerating = signal(false);
@@ -130,6 +132,7 @@ export class WishlistDetailPage implements OnChanges {
     try {
       const wishlist = await this.api.getWishlist(this.id());
       this.wishlist.set(wishlist);
+      this.isPublic.set(wishlist.isPublic);
       // Wishes removed meanwhile (e.g. on another device) can't be moved any more.
       this.selected.update((ids) => new Set(wishlist.items.filter((item) => ids.has(item.id)).map((item) => item.id)));
       if (!wishlist.items.length) this.stopSelecting();
@@ -189,6 +192,24 @@ export class WishlistDetailPage implements OnChanges {
     }
     // Also after an error: a wish that no longer exists should disappear from the selection.
     await this.load();
+  }
+
+  async setPublic(isPublic: boolean): Promise<void> {
+    const wishlist = this.wishlist();
+    if (!wishlist || this.visibilityBusy() || isPublic === this.isPublic()) return;
+    this.isPublic.set(isPublic);
+    this.visibilityBusy.set(true);
+    try {
+      await this.api.updateWishlist(wishlist.id, { isPublic });
+      await this.notify.success(
+        this.i18n.t(isPublic ? 'visibility.nowPublic' : 'visibility.nowPrivate', { title: wishlist.title }),
+      );
+    } catch (error) {
+      this.isPublic.set(!isPublic);
+      await this.notify.error(error);
+    } finally {
+      this.visibilityBusy.set(false);
+    }
   }
 
   setSort(value: unknown): void {

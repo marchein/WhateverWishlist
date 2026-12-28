@@ -29,15 +29,6 @@ section + section {
   margin-top: 32px;
 }
 
-.own-tile {
-  background: rgba(var(--ion-color-primary-rgb), 0.12);
-  color: var(--ion-color-primary);
-
-  ion-icon {
-    font-size: 22px;
-  }
-}
-
 .followed-tile {
   border-radius: 50%;
   background: rgba(var(--ion-color-tertiary-rgb), 0.14);

@@ -20,12 +20,14 @@ nonisolated struct Wishlist: Codable, Hashable, Identifiable, Sendable {
   var description: String?
   var eventDate: String?
   var shareToken: String
+  /// Public: also shown to people who follow the owner. Missing on servers before 1.6.0.
+  var isPublic: Bool?
   var itemCount: Int?
   var createdAt: String
   var updatedAt: String
 }
 
-/// Someone else's list the user follows via its share link.
+/// Someone else's list on the start page: saved through its link, or a public list of a followed person.
 nonisolated struct FollowedWishlist: Codable, Hashable, Identifiable, Sendable {
   let id: String
   var title: String
@@ -34,7 +36,25 @@ nonisolated struct FollowedWishlist: Codable, Hashable, Identifiable, Sendable {
   var shareToken: String
   var itemCount: Int?
   var ownerName: String
+  /// "list" or "user"; the latter disappears by unfollowing the person, not the list.
+  var followedVia: String?
   var followedAt: String
+}
+
+nonisolated struct FollowedUser: Codable, Hashable, Identifiable, Sendable {
+  let id: String
+  var displayName: String
+  var followedAt: String
+  var wishlistCount: Int
+}
+
+nonisolated struct UserProfile: Codable, Hashable, Identifiable, Sendable {
+  let id: String
+  var displayName: String
+  var isSelf: Bool
+  var isFollowing: Bool
+  /// Public lists, plus private ones the viewer follows.
+  var wishlists: [Wishlist]
 }
 
 nonisolated struct Purchase: Codable, Hashable, Identifiable, Sendable {
@@ -83,6 +103,7 @@ nonisolated struct WishlistWithItems: Codable, Hashable, Sendable {
   var description: String?
   var eventDate: String?
   var shareToken: String
+  var isPublic: Bool?
   var itemCount: Int?
   var createdAt: String
   var updatedAt: String
@@ -104,6 +125,8 @@ nonisolated struct SharedWishlist: Codable, Hashable, Sendable {
     var title: String
     var description: String?
     var eventDate: String?
+    /// Missing on servers before 1.6.0.
+    var ownerId: String?
     var ownerName: String
   }
 
@@ -199,14 +222,17 @@ nonisolated struct WishlistInput: Encodable, Sendable {
   var title: String
   var description: String?
   var eventDate: String?
+  /// Only sent when set.
+  var isPublic: Bool?
 
-  enum CodingKeys: String, CodingKey { case title, description, eventDate }
+  enum CodingKeys: String, CodingKey { case title, description, eventDate, isPublic }
 
   func encode(to encoder: Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(title, forKey: .title)
     try container.encode(description, forKey: .description)
     try container.encode(eventDate, forKey: .eventDate)
+    try container.encodeIfPresent(isPublic, forKey: .isPublic)
   }
 }
 

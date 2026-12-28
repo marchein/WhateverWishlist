@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AlertController } from '@ionic/angular';
+import { I18nService } from './i18n/i18n';
 import { ItemLinks, linkLabels } from './item-links';
 
 describe('Links behind a wish picture', () => {
@@ -13,10 +14,13 @@ describe('Links behind a wish picture', () => {
     vi.spyOn(window, 'open').mockImplementation(open);
     create.mockReset().mockResolvedValue({ present: vi.fn() });
     TestBed.configureTestingModule({ providers: [{ provide: AlertController, useValue: { create } }] });
+    // A language stored by another test file would win over the browser's.
+    TestBed.inject(I18nService).setLanguage('en');
     links = TestBed.inject(ItemLinks);
   });
 
   afterEach(() => {
+    localStorage.removeItem('wishlist.language');
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });

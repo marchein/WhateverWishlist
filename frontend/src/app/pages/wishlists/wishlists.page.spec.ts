@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { IonModal, NavController } from '@ionic/angular';
+import { IonItemSliding, IonModal, NavController } from '@ionic/angular';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18nService } from '../../core/i18n/i18n';
@@ -11,19 +11,21 @@ import { WishlistsPage } from './wishlists.page';
 describe('Wishlist overview sections', () => {
   const listWishlists = vi.fn();
   const listFollowedWishlists = vi.fn();
+  const listFollowedUsers = vi.fn();
   const unfollowWishlist = vi.fn();
   const success = vi.fn();
   const error = vi.fn();
   const list = (id: string, title: string) => ({
-    id, title, description: null, eventDate: null, shareToken: `${id}-token`, itemCount: 2,
+    id, title, description: null, eventDate: null, shareToken: `${id}-token`, itemCount: 2, isPublic: false,
     createdAt: '2026-01-01', updatedAt: '2026-01-01',
   });
 
   beforeEach(() => {
     listWishlists.mockReset().mockResolvedValue([list('own', 'Birthday')]);
     listFollowedWishlists.mockReset().mockResolvedValue([
-      { ...list('friend', 'Christmas'), ownerName: 'Olivia', followedAt: '2026-02-01' },
+      { ...list('friend', 'Christmas'), ownerId: 'olivia', ownerName: 'Olivia', followedVia: 'list', followedAt: '2026-02-01' },
     ]);
+    listFollowedUsers.mockReset().mockResolvedValue([]);
     unfollowWishlist.mockReset().mockResolvedValue({ isFollowing: false });
     success.mockReset();
     error.mockReset();
@@ -31,7 +33,7 @@ describe('Wishlist overview sections', () => {
       imports: [WishlistsPage],
       providers: [
         provideRouter([]),
-        { provide: ApiService, useValue: { listWishlists, listFollowedWishlists, unfollowWishlist } },
+        { provide: ApiService, useValue: { listWishlists, listFollowedWishlists, listFollowedUsers, unfollowWishlist } },
         { provide: AuthService, useValue: { user: () => ({ displayName: 'Fred' }) } },
         { provide: NavController, useValue: {} },
         { provide: NotifyService, useValue: { error, success } },
@@ -85,9 +87,33 @@ describe('Wishlist overview sections', () => {
     expect(element.querySelector('ion-list')).toBeNull();
   });
 
+  it('tells own public and private lists apart', async () => {
+    listWishlists.mockResolvedValue([list('own', 'Birthday'), { ...list('open', 'Wedding'), isPublic: true }]);
+    const element = (await loadPage()).nativeElement as HTMLElement;
+    const rows = [...element.querySelectorAll('section.own ion-item')].map((row) => row.textContent ?? '');
+    expect(rows[0]).toContain('Private');
+    expect(rows[1]).toContain('Public');
+  });
+
+  it('lists followed people, and their public lists without a way to unfollow only the list', async () => {
+    listFollowedWishlists.mockResolvedValue([
+      { ...list('friend', 'Christmas'), ownerId: 'olivia', ownerName: 'Olivia', followedVia: 'user', followedAt: '2026-02-01' },
+    ]);
+    listFollowedUsers.mockResolvedValue([
+      { id: 'olivia', displayName: 'Olivia', followedAt: '2026-02-01', wishlistCount: 1 },
+    ]);
+    const fixture = await loadPage();
+    const people = (fixture.nativeElement as HTMLElement).querySelector('section.people');
+    expect(people?.textContent).toContain('Olivia');
+    expect(people?.textContent).toContain('1 wishlist');
+    const sliding = fixture.debugElement.query(By.directive(IonItemSliding)).componentInstance as IonItemSliding;
+    expect(sliding.disabled).toBe(true);
+  });
+
   it('removes a list from the followed section after unfollowing', async () => {
     const fixture = await loadPage();
     const page = fixture.componentInstance;
+    listFollowedWishlists.mockResolvedValue([]);
     await page.unfollow(page.followed()[0]!);
     fixture.detectChanges();
     expect(unfollowWishlist).toHaveBeenCalledWith('friend-token');
@@ -158,10 +184,10 @@ describe('Wishlist creation form', () => {
     navigateForward.mockImplementationOnce(() => {
       expect(document.querySelector('ion-modal.show-modal')).toBeNull();
     });
-    page.form.setValue({ title: '  Birthday  ', eventDate: '2027-01-06' });
+    page.form.setValue({ title: '  Birthday  ', eventDate: '2027-01-06', isPublic: true });
     await page.submit();
     expect(createWishlist).toHaveBeenCalledWith({
-      title: 'Birthday', description: null, eventDate: '2027-01-06',
+      title: 'Birthday', description: null, eventDate: '2027-01-06', isPublic: true,
     });
     expect(navigateForward).toHaveBeenCalledWith(['/s', 'new-token']);
     expect(dismiss).toHaveBeenCalledWith(undefined, 'confirm');
@@ -175,10 +201,10 @@ describe('Wishlist creation form', () => {
     page.form.controls.title.setValue('Christmas');
     await page.submit();
     expect(createWishlist).toHaveBeenCalledWith({
-      title: 'Christmas', description: null, eventDate: null,
+      title: 'Christmas', description: null, eventDate: null, isPublic: false,
     });
     page.create();
-    expect(page.form.getRawValue()).toEqual({ title: '', eventDate: '' });
+    expect(page.form.getRawValue()).toEqual({ title: '', eventDate: '', isPublic: false });
   });
 
   it('rejects whitespace-only and overlong titles with an explicit error', async () => {

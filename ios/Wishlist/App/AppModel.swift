@@ -184,6 +184,7 @@ final class AppModel {
 
 enum Route: Hashable {
   case wishlist(token: String)
+  case profile(userID: String)
   case status
 }
 

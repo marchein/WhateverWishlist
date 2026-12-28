@@ -48,6 +48,25 @@ nonisolated enum TKey: String, CaseIterable, Sendable {
   case wishlistsOwnerName = "wishlists.ownerName"
   case wishlistsUnfollow = "wishlists.unfollow"
   case wishlistsUnfollowed = "wishlists.unfollowed"
+  case wishlistsPeople = "wishlists.people"
+  case wishlistsListCount = "wishlists.listCount"
+  case visibilityLabel = "visibility.label"
+  case visibilityPublic = "visibility.public"
+  case visibilityPrivate = "visibility.private"
+  case visibilityPublicHint = "visibility.publicHint"
+  case visibilityPrivateHint = "visibility.privateHint"
+  case visibilityNowPublic = "visibility.nowPublic"
+  case visibilityNowPrivate = "visibility.nowPrivate"
+  case profileOpen = "profile.open"
+  case profileLists = "profile.lists"
+  case profileFollowHint = "profile.followHint"
+  case profileFollowingHint = "profile.followingHint"
+  case profileFollowed = "profile.followed"
+  case profileUnfollowed = "profile.unfollowed"
+  case profileEmpty = "profile.empty"
+  case profileSelfHint = "profile.selfHint"
+  case profileSelfEmpty = "profile.selfEmpty"
+  case profileNotFound = "profile.notFound"
   case detailShare = "detail.share"
   case detailShareDialogTitle = "detail.shareDialogTitle"
   case detailPublicLink = "detail.publicLink"
@@ -77,6 +96,7 @@ nonisolated enum TKey: String, CaseIterable, Sendable {
   case detailRegenerateKeepFollowers = "detail.regenerate.keepFollowers"
   case detailRegenerateKeepHint = "detail.regenerate.keepHint"
   case detailRegenerateRemoveHint = "detail.regenerate.removeHint"
+  case detailRegeneratePublicHint = "detail.regenerate.publicHint"
   case detailRegenerateConfirm = "detail.regenerate.confirm"
   case detailRegenerateDone = "detail.regenerate.done"
   case detailFollowersTitle = "detail.followers.title"
@@ -252,6 +272,8 @@ nonisolated enum TKey: String, CaseIterable, Sendable {
   case errorsITEMNOTFOUND = "errors.ITEM_NOT_FOUND"
   case errorsPURCHASENOTFOUND = "errors.PURCHASE_NOT_FOUND"
   case errorsFOLLOWERNOTFOUND = "errors.FOLLOWER_NOT_FOUND"
+  case errorsUSERNOTFOUND = "errors.USER_NOT_FOUND"
+  case errorsOWNPROFILE = "errors.OWN_PROFILE"
   case errorsOWNWISHLIST = "errors.OWN_WISHLIST"
   case errorsSAMEWISHLIST = "errors.SAME_WISHLIST"
   case errorsNAMEREQUIRED = "errors.NAME_REQUIRED"
@@ -321,6 +343,25 @@ nonisolated enum Translations {
     .wishlistsOwnerName: .text("by {name}"),
     .wishlistsUnfollow: .text("Unfollow"),
     .wishlistsUnfollowed: .text("You no longer follow “{title}”."),
+    .wishlistsPeople: .text("People you follow"),
+    .wishlistsListCount: .plural(one: "{count} wishlist", other: "{count} wishlists"),
+    .visibilityLabel: .text("Public"),
+    .visibilityPublic: .text("Public"),
+    .visibilityPrivate: .text("Private"),
+    .visibilityPublicHint: .text("Everyone who follows you sees this list. Anyone with the link can open it."),
+    .visibilityPrivateHint: .text("Only people with the link can see this list."),
+    .visibilityNowPublic: .text("“{title}” is now public."),
+    .visibilityNowPrivate: .text("“{title}” is now private."),
+    .profileOpen: .text("All lists by {name}"),
+    .profileLists: .text("Wishlists"),
+    .profileFollowHint: .text("Follow {name} to see all of their public wishlists on your start page, including new ones."),
+    .profileFollowingHint: .text("Public wishlists by {name} appear on your start page automatically."),
+    .profileFollowed: .text("You now follow {name}."),
+    .profileUnfollowed: .text("You no longer follow {name}."),
+    .profileEmpty: .text("{name} has no public wishlists right now."),
+    .profileSelfHint: .text("People who follow you see these wishlists."),
+    .profileSelfEmpty: .text("You have no public wishlists yet."),
+    .profileNotFound: .text("This person was not found."),
     .detailShare: .text("Share"),
     .detailShareDialogTitle: .text("Share wishlist"),
     .detailPublicLink: .text("Share link"),
@@ -350,6 +391,7 @@ nonisolated enum Translations {
     .detailRegenerateKeepFollowers: .text("Keep followers"),
     .detailRegenerateKeepHint: .text("People following your list keep it on their start page and automatically use the new link."),
     .detailRegenerateRemoveHint: .text("All current followers are removed. They won't see the list again until they get the new link from you."),
+    .detailRegeneratePublicHint: .text("This list is public: people who follow you personally still see it. Make it private to prevent that."),
     .detailRegenerateConfirm: .text("New link"),
     .detailRegenerateDone: .text("New link created."),
     .detailFollowersTitle: .text("Followers"),
@@ -525,6 +567,8 @@ nonisolated enum Translations {
     .errorsITEMNOTFOUND: .text("This wish no longer exists."),
     .errorsPURCHASENOTFOUND: .text("This purchase no longer exists."),
     .errorsFOLLOWERNOTFOUND: .text("This person no longer follows the list."),
+    .errorsUSERNOTFOUND: .text("This person was not found."),
+    .errorsOWNPROFILE: .text("You cannot follow yourself."),
     .errorsOWNWISHLIST: .text("This is your own wishlist – no peeking at what was bought!"),
     .errorsSAMEWISHLIST: .text("The wishes are already on this list."),
     .errorsNAMEREQUIRED: .text("Please tell us your name."),
@@ -588,6 +632,25 @@ nonisolated enum Translations {
     .wishlistsOwnerName: .text("von {name}"),
     .wishlistsUnfollow: .text("Entfolgen"),
     .wishlistsUnfollowed: .text("Du folgst „{title}“ nicht mehr."),
+    .wishlistsPeople: .text("Gefolgte Personen"),
+    .wishlistsListCount: .plural(one: "{count} Wunschliste", other: "{count} Wunschlisten"),
+    .visibilityLabel: .text("Öffentlich"),
+    .visibilityPublic: .text("Öffentlich"),
+    .visibilityPrivate: .text("Privat"),
+    .visibilityPublicHint: .text("Alle, die dir folgen, sehen diese Liste. Mit dem Link kann sie jeder öffnen."),
+    .visibilityPrivateHint: .text("Nur wer den Link hat, kann diese Liste sehen."),
+    .visibilityNowPublic: .text("„{title}“ ist jetzt öffentlich."),
+    .visibilityNowPrivate: .text("„{title}“ ist jetzt privat."),
+    .profileOpen: .text("Alle Listen von {name}"),
+    .profileLists: .text("Wunschlisten"),
+    .profileFollowHint: .text("Folge {name}, um alle öffentlichen Wunschlisten auf deiner Startseite zu sehen – auch neue."),
+    .profileFollowingHint: .text("Öffentliche Wunschlisten von {name} erscheinen automatisch auf deiner Startseite."),
+    .profileFollowed: .text("Du folgst jetzt {name}."),
+    .profileUnfollowed: .text("Du folgst {name} nicht mehr."),
+    .profileEmpty: .text("{name} hat gerade keine öffentlichen Wunschlisten."),
+    .profileSelfHint: .text("Diese Wunschlisten sehen Personen, die dir folgen."),
+    .profileSelfEmpty: .text("Du hast noch keine öffentlichen Wunschlisten."),
+    .profileNotFound: .text("Diese Person wurde nicht gefunden."),
     .detailShare: .text("Teilen"),
     .detailShareDialogTitle: .text("Wunschliste teilen"),
     .detailPublicLink: .text("Teilen-Link"),
@@ -617,6 +680,7 @@ nonisolated enum Translations {
     .detailRegenerateKeepFollowers: .text("Follower behalten"),
     .detailRegenerateKeepHint: .text("Wer deiner Liste folgt, behält sie auf der Startseite und kommt automatisch über den neuen Link hinein."),
     .detailRegenerateRemoveHint: .text("Alle aktuellen Follower werden entfernt. Sie sehen die Liste erst wieder, wenn sie den neuen Link von dir bekommen haben."),
+    .detailRegeneratePublicHint: .text("Diese Liste ist öffentlich: Wer dir als Person folgt, sieht sie trotzdem weiter. Stelle sie auf privat, um das zu verhindern."),
     .detailRegenerateConfirm: .text("Neuer Link"),
     .detailRegenerateDone: .text("Neuer Link erstellt."),
     .detailFollowersTitle: .text("Follower"),
@@ -792,6 +856,8 @@ nonisolated enum Translations {
     .errorsITEMNOTFOUND: .text("Diesen Wunsch gibt es nicht mehr."),
     .errorsPURCHASENOTFOUND: .text("Diesen Kauf gibt es nicht mehr."),
     .errorsFOLLOWERNOTFOUND: .text("Diese Person folgt der Liste nicht mehr."),
+    .errorsUSERNOTFOUND: .text("Diese Person wurde nicht gefunden."),
+    .errorsOWNPROFILE: .text("Dir selbst kannst du nicht folgen."),
     .errorsOWNWISHLIST: .text("Das ist deine eigene Wunschliste – kein Spicken, was gekauft wurde!"),
     .errorsSAMEWISHLIST: .text("Die Wünsche sind schon auf dieser Liste."),
     .errorsNAMEREQUIRED: .text("Bitte gib deinen Namen an."),

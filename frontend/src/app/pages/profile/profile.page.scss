@@ -1,0 +1,35 @@
+.profile {
+  margin: 8px 4px 32px;
+  text-align: center;
+
+  h1 {
+    margin: 12px 0 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    max-width: 440px;
+    margin: 8px auto 0;
+    color: var(--ion-color-medium);
+    line-height: 1.5;
+  }
+
+  ion-button {
+    margin: 16px 0 0;
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: rgba(var(--ion-color-tertiary-rgb), 0.14);
+  color: var(--ion-color-tertiary);
+  font-size: 2.25rem;
+  font-weight: 700;
+}

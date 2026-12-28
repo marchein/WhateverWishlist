@@ -88,6 +88,10 @@ final class APIClient {
     try await send("PATCH", "/wishlists/\(segment(id))", body: input)
   }
 
+  func setVisibility(id: String, isPublic: Bool) async throws -> Wishlist {
+    try await send("PATCH", "/wishlists/\(segment(id))", body: ["isPublic": isPublic])
+  }
+
   func deleteWishlist(id: String) async throws {
     let _: EmptyResponse = try await send("DELETE", "/wishlists/\(segment(id))")
   }
@@ -128,6 +132,29 @@ final class APIClient {
     let result: Result = try await send(
       "POST", "/wishlists/\(segment(wishlistID))/items/move", body: Body(itemIds: itemIDs, targetWishlistId: targetID))
     return result.moved
+  }
+
+  // MARK: Other people
+
+  /// Servers before 1.6.0 don't know about following people.
+  func listFollowedUsers() async throws -> [FollowedUser] {
+    do {
+      return try await send("GET", "/users/followed")
+    } catch let error as APIError where error.status == 404 {
+      return []
+    }
+  }
+
+  func getProfile(userID: String) async throws -> UserProfile {
+    try await send("GET", "/users/\(segment(userID))")
+  }
+
+  func followUser(id: String) async throws -> FollowState {
+    try await send("PUT", "/users/\(segment(id))/follow", body: [String: String]())
+  }
+
+  func unfollowUser(id: String) async throws -> FollowState {
+    try await send("DELETE", "/users/\(segment(id))/follow")
   }
 
   // MARK: Adding items

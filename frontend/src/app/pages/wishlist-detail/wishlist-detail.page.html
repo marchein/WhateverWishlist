@@ -65,6 +65,20 @@
         </div>
       </section>
 
+      <section class="visibility-panel card">
+        <ion-toggle
+          justify="space-between"
+          [checked]="isPublic()"
+          [disabled]="visibilityBusy()"
+          (ionChange)="setPublic($event.detail.checked)"
+          aria-describedby="visibility-hint"
+        >
+          <ion-icon [name]="isPublic() ? 'globe-outline' : 'lock-closed-outline'" aria-hidden="true" />
+          {{ 'visibility.label' | t }}
+        </ion-toggle>
+        <p id="visibility-hint">{{ (isPublic() ? 'visibility.publicHint' : 'visibility.privateHint') | t }}</p>
+      </section>
+
       <section class="wishes" aria-labelledby="wishes-heading">
         <div class="section-header">
           <h2 id="wishes-heading">{{ 'detail.wishes' | t }}</h2>
@@ -324,6 +338,10 @@
       <p id="keep-followers-hint" class="toggle-hint" [class.warning]="!keepFollowers()">
         {{ (keepFollowers() ? 'detail.regenerate.keepHint' : 'detail.regenerate.removeHint') | t }}
       </p>
+
+      @if (!keepFollowers() && isPublic()) {
+        <p class="toggle-hint warning">{{ 'detail.regenerate.publicHint' | t }}</p>
+      }
 
       <div class="dialog-actions">
         <ion-button fill="outline" [disabled]="regenerateBusy()" (click)="regenerating.set(false)">

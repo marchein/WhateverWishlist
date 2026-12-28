@@ -45,7 +45,7 @@ export class MoveDialogComponent implements OnInit {
     if (!title || this.busy()) return;
     this.busy.set(true);
     try {
-      this.choose(await this.api.createWishlist({ title, description: null, eventDate: null }));
+      this.choose(await this.api.createWishlist({ title, description: null, eventDate: null, isPublic: false }));
     } catch (error) {
       await this.notify.error(error);
     } finally {
