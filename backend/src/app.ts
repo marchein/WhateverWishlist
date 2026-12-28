@@ -4,14 +4,17 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { appLinksRouter } from './app-links.js';
 import { config } from './config.js';
+import { rejectCrawlers } from './crawlers.js';
 import type { DB } from './db.js';
 import { errorHandler, notFound } from './errors.js';
 import { frontendRouter } from './frontend.js';
+import { countRequests } from './request-stats.js';
 import { authRouter } from './routes/auth.js';
 import { imageCacheRouter } from './routes/image-cache.js';
 import { scrapeRouter } from './routes/scrape.js';
 import { sharedRouter } from './routes/shared.js';
 import { uploadsRouter } from './routes/uploads.js';
+import { usersRouter } from './routes/users.js';
 import { wishlistsRouter } from './routes/wishlists.js';
 import { version } from './version.js';
 
@@ -19,6 +22,7 @@ export function createApp(db: DB, { webDir = config.webDir }: { webDir?: string 
   const app = express();
   app.set('trust proxy', config.trustProxy);
   app.disable('x-powered-by');
+  app.use(rejectCrawlers());
 
   // The web app comes from the same server. Mounted before helmet, whose
   // Content-Security-Policy is meant for API responses, not for the app's pages.
@@ -48,8 +52,10 @@ export function createApp(db: DB, { webDir = config.webDir }: { webDir?: string 
     res.set('Cache-Control', 'no-store').json({ ok: true, version });
   });
   app.use(appLinksRouter(config.ios));
+  app.use('/api', countRequests(db));
   app.use('/api/auth', authLimiter, authRouter(db));
   app.use('/api/wishlists', wishlistsRouter(db));
+  app.use('/api/users', usersRouter(db));
   app.use('/api/shared', sharedWriteLimiter, sharedRouter(db));
   app.use('/api/scrape', scrapeRouter(db));
   app.use('/api/uploads', uploadsRouter(db));

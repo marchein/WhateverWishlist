@@ -83,6 +83,50 @@ describe('administration CLI', () => {
     assert.deepEqual(JSON.parse(result.stdout), { users: [] });
   });
 
+  it('lists wishlists of everyone or one user and changes their visibility', () => {
+    const lists = (...args: string[]) => {
+      const result = cli(['wishlists', ...args]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.doesNotMatch(result.stdout, /share-token/);
+      return (JSON.parse(result.stdout) as { wishlists: { id: string; ownerEmail: string; isPublic: boolean }[] }).wishlists;
+    };
+    const mine = lists('ALICE@example.com');
+    assert.ok(mine.length > 0 && mine.every((list) => list.ownerEmail === 'alice@example.com' && !list.isPublic));
+    assert.ok(lists().length >= mine.length);
+
+    const published = cli(['set-visibility', 'list-a', 'public']);
+    assert.equal(published.status, 0, published.stderr);
+    assert.match(published.stdout, /alice@example\.com is now public/);
+    assert.equal(lists().find((list) => list.id === 'list-a')?.isPublic, true);
+    assert.match(cli(['set-visibility', 'list-a', 'public']).stdout, /already was public/);
+    assert.match(cli(['set-visibility', 'list-a', 'private']).stdout, /is now private/);
+    assert.equal(lists().find((list) => list.id === 'list-a')?.isPublic, false);
+
+    for (const args of [['set-visibility', 'nope', 'public'], ['set-visibility', 'list-a', 'hidden'], ['wishlists', 'x@y.zz']]) {
+      assert.equal(cli(args).status, 1, args.join(' '));
+    }
+  });
+
+  it('reports API requests per user for the last 24 hours, 7 days and 30 days', () => {
+    const hour = Math.floor(Date.now() / 3_600_000);
+    const add = db.prepare('INSERT INTO api_requests (user_id, hour, count) VALUES (?, ?, ?)');
+    for (const [hoursAgo, count] of [[0, 1], [23, 2], [30, 4], [24 * 6, 8], [24 * 8, 16], [24 * 29, 32], [24 * 31, 64]]) {
+      add.run('owner-a', hour - hoursAgo!, count);
+    }
+    const result = cli(['requests']);
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(result.stdout) as { requests: Record<string, unknown>[] };
+    const alice = report.requests[0]!;
+    assert.equal(alice['email'], 'alice@example.com');
+    assert.deepEqual([alice['last24Hours'], alice['last7Days'], alice['last30Days']], [3, 15, 63]);
+    assert.equal(report.requests.length, 3, 'users without requests are listed as well');
+    for (const command of ['users', 'wishlists', 'requests']) {
+      const table = cli([command, '--table']);
+      assert.equal(table.status, 0, table.stderr);
+      assert.match(table.stdout, /alice@example\.com/);
+    }
+  });
+
   it('resets through stdin, revokes old sessions, preserves other users and existing share links', async () => {
     const server = createApp(db).listen(0);
     await new Promise<void>((resolve) => server.once('listening', resolve));
@@ -183,7 +227,9 @@ describe('administration CLI', () => {
   });
 
   it('upgrades an existing database without changing its users, passwords or share tokens', () => {
-    db.exec('DROP TABLE wishlist_follows; ALTER TABLE users DROP COLUMN session_version; PRAGMA user_version = 1;');
+    db.exec(`DROP TABLE wishlist_follows; DROP TABLE user_follows; DROP TABLE api_requests;
+      ALTER TABLE wishlists DROP COLUMN public_since; ALTER TABLE users DROP COLUMN session_version;
+      PRAGMA user_version = 1;`);
     db.close();
     db = openDatabase(databaseFile);
     const alice = db.prepare('SELECT * FROM users WHERE id = ?').get('owner-a') as UserRow;
@@ -192,6 +238,7 @@ describe('administration CLI', () => {
     assert.equal(listUsers(db).length, 3);
     const row = db.prepare('SELECT share_token FROM wishlists WHERE id = ?').get('list-a') as { share_token: string };
     assert.equal(row.share_token, 'existing-share-token');
+    assert.ok(listUsers(db).every((user) => user.wishlists.every((list) => !list.isPublic)), 'existing lists stay private');
   });
 
   it('validates passwords and emails in the shared reset implementation as well', async () => {

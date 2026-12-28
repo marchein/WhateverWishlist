@@ -4,7 +4,7 @@ import XCTest
 /// tests run without a server – on a local simulator and on Xcode Cloud.
 ///
 /// Seed data: Ada owns "Christmas 2026" (Cookbook, Espresso cups 2 of 4 bought by Bob, Wool socks bought by
-/// Grandma) and Bob follows it. Both use the password "password123".
+/// Grandma) and Bob follows it. The scenario "public" adds Ada's public "Birthday" and private "Secret". Both use the password "password123".
 /// XCUIApplication and XCUIElement are main-actor types, and XCTest runs tests on the main thread.
 @MainActor
 class WishlistUITestCase: XCTestCase {
@@ -258,7 +258,10 @@ class WishlistUITestCase: XCTestCase {
       !bar.isEmpty && bar.height < screen.height / 3
         && (bar.maxY >= screen.maxY - 1 || keyboardFrame.map { abs(bar.maxY - $0.minY) <= 1 } == true)
     }
-    let covers = bottomBars + (keyboardFrame.map { [$0] } ?? [])
+    // Where the toolbar itself spans the screen, its floating button is what covers a row.
+    let addWish = app.buttons["owner.addWish"].firstMatch
+    let floating = addWish.exists && !addWish.frame.isEmpty ? [addWish.frame] : []
+    let covers = bottomBars + floating + (keyboardFrame.map { [$0] } ?? [])
     return covers.allSatisfy { element.frame.maxY <= $0.minY }
   }
 

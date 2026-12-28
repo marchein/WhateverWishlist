@@ -135,9 +135,32 @@ docker compose exec -T app node dist/admin-cli.js users
 ```
 
 The JSON output includes each user's ID, email, display name and creation time, with all their wishlists
-(IDs, titles, descriptions, dates, item counts and timestamps). Users without wishlists have an empty
+(IDs, titles, descriptions, dates, public or private, item counts and timestamps) and their number of API
+requests. Users without wishlists have an empty
 array. Passwords, password hashes, login tokens, share tokens and purchase information are not included.
-Treat the output as personal data.
+Treat the output as personal data. Add `--table` to this and the next two commands for a readable table.
+
+### See wishlists and make them public or private
+
+```bash
+docker compose exec -T app node dist/admin-cli.js wishlists --table
+docker compose exec -T app node dist/admin-cli.js wishlists person@example.com --table
+docker compose exec -T app node dist/admin-cli.js set-visibility <wishlist-id> public
+docker compose exec -T app node dist/admin-cli.js set-visibility <wishlist-id> private
+```
+
+`wishlists` shows the ID that `set-visibility` needs. See [Sharing and privacy](#sharing-and-privacy) for what
+public and private mean.
+
+### See how much each user uses the API
+
+```bash
+docker compose exec -T app node dist/admin-cli.js requests --table
+```
+
+Shows the number of requests in the last 24 hours, 7 days and 30 days, busiest users first. Only requests of
+logged-in users are counted, as one number per user and hour: no addresses, paths or exact times. Counting
+starts with version 1.6.0, and counts are deleted after 30 days.
 
 ### Reset a user's password
 
@@ -406,6 +429,26 @@ separate section on the start page below the user's own wishlists. Owners can se
 (display names only) and remove individual followers. When regenerating the share link, the owner
 chooses whether followers keep the list (their start page then points to the new link) or are removed.
 Removing a follower does not revoke the link itself; regenerate it to do that.
+
+### Public and private lists
+
+Every wishlist is **private** unless its owner switches on **Public**, also all lists created before 1.6.0:
+
+- **Private:** only people with the share link can see the list.
+- **Public:** people who follow the owner see the list too, without needing its link.
+
+The owner's name on a shared list leads to their profile, which needs a login. It shows the owner's public
+lists and those private ones the visitor already follows, and never reveals that others exist. Following the
+person puts all of their public lists on the start page, including lists made public later. When a list becomes
+private again, it disappears there, but whoever saved or was sent its link can still open it.
+
+### Search engines
+
+Nothing is meant to be found by search engines, including public lists. Known search engine, AI and SEO crawlers
+get `403 Forbidden` for every page, API response and image. All responses carry `X-Robots-Tag: noindex`, and
+`robots.txt` asks everyone else to stay away. Link previews in messengers such as WhatsApp or iMessage still
+work. A crawler that pretends to be a normal browser can't be recognized, but it also won't find any lists
+without a link.
 
 Owners can move wishes to another of their lists, for example what's left after Christmas to the birthday
 list: one wish from its editor, or several with **Select** above the wishes (`POST /api/wishlists/:id/items/move`,

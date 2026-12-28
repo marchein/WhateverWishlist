@@ -40,5 +40,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/shared-wishlist/shared-wishlist.page').then((m) => m.SharedWishlistPage),
   },
+  {
+    // Someone's public lists, reached through their name on a shared list.
+    path: 'u/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/profile/profile.page').then((m) => m.ProfilePage),
+  },
   { path: '**', redirectTo: 'wishlists' },
 ];

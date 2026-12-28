@@ -4,6 +4,7 @@ import { firstValueFrom, timeout, type Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type {
   AuthResponse,
+  FollowedUser,
   FollowedWishlist,
   Follower,
   Item,
@@ -12,6 +13,7 @@ import type {
   SharedItem,
   SharedWishlist,
   User,
+  UserProfile,
   Wishlist,
   WishlistInput,
   WishlistWithItems,
@@ -99,6 +101,20 @@ export class ApiService {
       itemIds,
       targetWishlistId,
     });
+  }
+
+  // Other people
+  listFollowedUsers() {
+    return this.get<FollowedUser[]>('/users/followed');
+  }
+  getProfile(userId: string) {
+    return this.get<UserProfile>(`/users/${encodeURIComponent(userId)}`);
+  }
+  followUser(userId: string) {
+    return this.put<{ isFollowing: boolean }>(`/users/${encodeURIComponent(userId)}/follow`);
+  }
+  unfollowUser(userId: string) {
+    return this.delete<{ isFollowing: boolean }>(`/users/${encodeURIComponent(userId)}/follow`);
   }
 
   // Helpers for adding items

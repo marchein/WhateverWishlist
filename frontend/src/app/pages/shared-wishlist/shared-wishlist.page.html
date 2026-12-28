@@ -59,18 +59,26 @@
       @if (d.wishlist.description) {
         <p>{{ d.wishlist.description }}</p>
       }
-      @if (!d.isOwner && auth.isLoggedIn()) {
-        <ion-button
-          class="follow"
-          size="small"
-          [fill]="d.isFollowing ? 'outline' : 'solid'"
-          [disabled]="followBusy()"
-          [attr.aria-pressed]="!!d.isFollowing"
-          (click)="toggleFollow()"
-        >
-          <ion-icon slot="start" [name]="d.isFollowing ? 'bookmark' : 'bookmark-outline'" />
-          {{ (d.isFollowing ? 'shared.following' : 'shared.follow') | t }}
-        </ion-button>
+      @if (!d.isOwner) {
+        <div class="hero-actions">
+          @if (auth.isLoggedIn()) {
+            <ion-button
+              class="follow"
+              size="small"
+              [fill]="d.isFollowing ? 'outline' : 'solid'"
+              [disabled]="followBusy()"
+              [attr.aria-pressed]="!!d.isFollowing"
+              (click)="toggleFollow()"
+            >
+              <ion-icon slot="start" [name]="d.isFollowing ? 'bookmark' : 'bookmark-outline'" />
+              {{ (d.isFollowing ? 'shared.following' : 'shared.follow') | t }}
+            </ion-button>
+          }
+          <a class="owner-link" [routerLink]="['/u', d.wishlist.ownerId]">
+            <ion-icon name="person-outline" aria-hidden="true" />
+            {{ 'profile.open' | t: { name: d.wishlist.ownerName } }}
+          </a>
+        </div>
       }
     </header>
 

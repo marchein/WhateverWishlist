@@ -30,6 +30,7 @@ export function authRouter(db: DB): Router {
       `INSERT INTO users (id, email, display_name, password_hash, created_at)
        VALUES (@id, @email, @display_name, @password_hash, @created_at)`,
     ).run(user);
+    req.user = toUserDto(user);
 
     res.status(201).json({ token: signToken(user.id), user: toUserDto(user) });
   });
@@ -39,6 +40,7 @@ export function authRouter(db: DB): Router {
     const user = db.prepare('SELECT * FROM users WHERE email = ?').get(input.email) as UserRow | undefined;
     const valid = await bcrypt.compare(input.password, user?.password_hash ?? DUMMY_HASH);
     if (!user || !valid) throw new HttpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+    req.user = toUserDto(user);
 
     res.json({ token: signToken(user.id, user.session_version), user: toUserDto(user) });
   });

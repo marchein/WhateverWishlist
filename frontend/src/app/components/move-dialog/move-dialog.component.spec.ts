@@ -7,7 +7,7 @@ import { ItemEditorComponent } from '../item-editor/item-editor.component';
 import { MoveDialog, MoveDialogComponent } from './move-dialog.component';
 
 const list = (id: string, title: string): Wishlist => ({
-  id, title, description: null, eventDate: null, shareToken: id, itemCount: 1, createdAt: '', updatedAt: '',
+  id, title, description: null, eventDate: null, shareToken: id, itemCount: 1, isPublic: false, createdAt: '', updatedAt: '',
 });
 
 describe('Moving wishes', () => {
@@ -67,7 +67,7 @@ describe('Moving wishes', () => {
     expect(createWishlist).not.toHaveBeenCalled();
     fixture.componentInstance.newTitle.set('  Easter ');
     await fixture.componentInstance.createAndChoose();
-    expect(createWishlist).toHaveBeenCalledWith({ title: 'Easter', description: null, eventDate: null });
+    expect(createWishlist).toHaveBeenCalledWith({ title: 'Easter', description: null, eventDate: null, isPublic: false });
     expect(dismiss).toHaveBeenCalledWith(expect.objectContaining({ id: 'new' }), 'chosen');
   });
 

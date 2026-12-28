@@ -7,7 +7,8 @@ import UIKit
 /// session and settings, so tests are deterministic and need no server – locally and on Xcode Cloud.
 ///
 /// Launch environment:
-/// - `UITEST_SCENARIO`: `standard` (default), `empty` or `many` (a list with 20 pictures).
+/// - `UITEST_SCENARIO`: `standard` (default), `empty`, `many` (a list with 20 pictures) or `public` (Ada also has a
+///   public list "Birthday" and a private one "Secret").
 /// - `UITEST_LOGIN`: `ada` or `bob` to start signed in.
 /// - `UITEST_SHARE`: `page` (a Safari page), `link` (a link and text from another app) or `nothing` shows the
 ///   share extension's screen with that input instead of the app; once it closes, the app takes over.
@@ -110,6 +111,8 @@ nonisolated final class MockBackend: @unchecked Sendable {
   private var accounts: [Account] = []
   private var records: [Record] = []
   private var storedPurchases: [String: [StoredPurchase]] = [:]
+  /// Follower ID to the IDs of the people they follow.
+  private var userFollows: [String: Set<String>] = [:]
   private var counter = 0
   private var images: [String: Data] = [:]
   private var lastScrapedPage: PageSnapshot?
@@ -124,6 +127,7 @@ nonisolated final class MockBackend: @unchecked Sendable {
       counter = 0
       lastScrapedPage = nil
       storedPurchases = [:]
+      userFollows = [:]
       let ada = User(id: "user-ada", email: "ada@example.com", displayName: "Ada")
       let bob = User(id: "user-bob", email: "bob@example.com", displayName: "Bob")
       accounts = [Account(user: ada, password: "password123"), Account(user: bob, password: "password123")]
@@ -133,7 +137,7 @@ nonisolated final class MockBackend: @unchecked Sendable {
       var christmas = Record(
         wishlist: Wishlist(
           id: "list-christmas", title: "Christmas 2026", description: "Thank you for thinking of me!",
-          eventDate: "2026-12-24", shareToken: "christmasToken2026", itemCount: nil,
+          eventDate: "2026-12-24", shareToken: "christmasToken2026", isPublic: false, itemCount: nil,
           createdAt: "2026-10-01T10:00:00.000Z", updatedAt: "2026-10-01T10:00:00.000Z"),
         ownerID: ada.id, items: [],
         followers: [Follower(userId: bob.id, displayName: "Bob", followedAt: "2026-10-02T10:00:00.000Z")])
@@ -154,11 +158,23 @@ nonisolated final class MockBackend: @unchecked Sendable {
       ]
       records.append(christmas)
 
+      if scenario == "public" {
+        for (id, title, isPublic) in [("birthday", "Birthday", true), ("secret", "Secret", false)] {
+          records.append(
+            Record(
+              wishlist: Wishlist(
+                id: "list-\(id)", title: title, description: nil, eventDate: nil, shareToken: "\(id)Token2026",
+                isPublic: isPublic, itemCount: nil, createdAt: "2026-10-01T09:00:00.000Z",
+                updatedAt: "2026-10-01T09:00:00.000Z"),
+              ownerID: ada.id, items: [], followers: []))
+        }
+      }
+
       if scenario == "many" {
         var big = Record(
           wishlist: Wishlist(
             id: "list-big", title: "Big list", description: nil, eventDate: nil, shareToken: "bigListToken2026",
-            itemCount: nil, createdAt: "2026-10-01T09:00:00.000Z", updatedAt: "2026-10-01T09:00:00.000Z"),
+            isPublic: false, itemCount: nil, createdAt: "2026-10-01T09:00:00.000Z", updatedAt: "2026-10-01T09:00:00.000Z"),
           ownerID: ada.id, items: [],
           followers: [Follower(userId: bob.id, displayName: "Bob", followedAt: "2026-10-02T10:00:00.000Z")])
         big.items = (1...20).map { index in
@@ -224,6 +240,9 @@ nonisolated final class MockBackend: @unchecked Sendable {
       case (_, "wishlists"):
         guard let viewer else { return error(401, "AUTH_REQUIRED") }
         return wishlists(method, Array(route.dropFirst()), json, viewer)
+      case (_, "users"):
+        guard let viewer else { return error(401, "AUTH_REQUIRED") }
+        return users(method, Array(route.dropFirst()), viewer)
       case (_, "shared"): return shared(method, Array(route.dropFirst()), json, viewer)
       case ("POST", "scrape"):
         guard viewer != nil else { return error(401, "AUTH_REQUIRED") }
@@ -270,13 +289,16 @@ nonisolated final class MockBackend: @unchecked Sendable {
       let own = records.filter { $0.ownerID == viewer.id }.map(summary)
       return encode(own.sorted { $0.updatedAt > $1.updatedAt })
     case ("GET", 1) where route[0] == "followed":
-      let followed = records.filter { record in record.followers.contains { $0.userId == viewer.id } }.map { record in
+      let followed = records.filter { isVisible($0, to: viewer) && $0.ownerID != viewer.id }.filter { record in
+        isSaved(record, by: viewer) || userFollows[viewer.id, default: []].contains(record.ownerID)
+      }.map { record in
         let owner = accounts.first { $0.user.id == record.ownerID }!.user
         let summary = summary(record)
         return FollowedWishlist(
           id: summary.id, title: summary.title, description: summary.description, eventDate: summary.eventDate,
           shareToken: summary.shareToken, itemCount: summary.itemCount, ownerName: owner.displayName,
-          followedAt: record.followers.first { $0.userId == viewer.id }!.followedAt)
+          followedVia: isSaved(record, by: viewer) ? "list" : "user",
+          followedAt: record.followers.first { $0.userId == viewer.id }?.followedAt ?? record.wishlist.updatedAt)
       }
       return encode(followed)
     case ("POST", 0):
@@ -286,7 +308,7 @@ nonisolated final class MockBackend: @unchecked Sendable {
       let id = "list-\(nextID())"
       let wishlist = Wishlist(
         id: id, title: title, description: json["description"] as? String, eventDate: json["eventDate"] as? String,
-        shareToken: "token\(id.replacingOccurrences(of: "-", with: ""))share", itemCount: 0, createdAt: now(),
+        shareToken: "token\(id.replacingOccurrences(of: "-", with: ""))share", isPublic: json["isPublic"] as? Bool ?? false, itemCount: 0, createdAt: now(),
         updatedAt: now())
       records.append(Record(wishlist: wishlist, ownerID: viewer.id, items: [], followers: []))
       return encode(wishlist, status: 201)
@@ -302,7 +324,8 @@ nonisolated final class MockBackend: @unchecked Sendable {
       let record = records[index]
       let full = WishlistWithItems(
         id: record.wishlist.id, title: record.wishlist.title, description: record.wishlist.description,
-        eventDate: record.wishlist.eventDate, shareToken: record.wishlist.shareToken, itemCount: record.items.count,
+        eventDate: record.wishlist.eventDate, shareToken: record.wishlist.shareToken,
+        isPublic: record.wishlist.isPublic, itemCount: record.items.count,
         createdAt: record.wishlist.createdAt, updatedAt: record.wishlist.updatedAt,
         followerCount: record.followers.count, items: record.items)
       return encode(full)
@@ -310,6 +333,7 @@ nonisolated final class MockBackend: @unchecked Sendable {
       if let title = json["title"] as? String { records[index].wishlist.title = title }
       if json.keys.contains("description") { records[index].wishlist.description = json["description"] as? String }
       if json.keys.contains("eventDate") { records[index].wishlist.eventDate = json["eventDate"] as? String }
+      if let isPublic = json["isPublic"] as? Bool { records[index].wishlist.isPublic = isPublic }
       records[index].wishlist.updatedAt = now()
       return encode(summary(records[index]))
     case ("DELETE", []):
@@ -368,6 +392,46 @@ nonisolated final class MockBackend: @unchecked Sendable {
     }
   }
 
+  private func isSaved(_ record: Record, by viewer: User) -> Bool {
+    record.followers.contains { $0.userId == viewer.id }
+  }
+
+  private func isVisible(_ record: Record, to viewer: User) -> Bool {
+    record.wishlist.isPublic == true || isSaved(record, by: viewer)
+  }
+
+  private func users(_ method: String, _ route: [String], _ viewer: User) -> Response {
+    let followed = userFollows[viewer.id, default: []]
+    func lists(of owner: User) -> [Record] { records.filter { $0.ownerID == owner.id && isVisible($0, to: viewer) } }
+    if method == "GET", route == ["followed"] {
+      return encode(
+        accounts.map(\.user).filter { followed.contains($0.id) }.map {
+          FollowedUser(
+            id: $0.id, displayName: $0.displayName, followedAt: "2026-10-05T10:00:00.000Z",
+            wishlistCount: lists(of: $0).count)
+        })
+    }
+    guard let user = accounts.first(where: { $0.user.id == route.first })?.user else {
+      return error(404, "USER_NOT_FOUND")
+    }
+    switch (method, Array(route.dropFirst())) {
+    case ("GET", []):
+      return encode(
+        UserProfile(
+          id: user.id, displayName: user.displayName, isSelf: user.id == viewer.id,
+          isFollowing: followed.contains(user.id), wishlists: lists(of: user).map(summary)))
+    case ("PUT", ["follow"]):
+      guard user.id != viewer.id else { return error(403, "OWN_PROFILE") }
+      userFollows[viewer.id, default: []].insert(user.id)
+      return ok(["isFollowing": true])
+    case ("DELETE", ["follow"]):
+      userFollows[viewer.id]?.remove(user.id)
+      return ok(["isFollowing": false])
+    default:
+      return error(404, "NOT_FOUND")
+    }
+  }
+
   private func shared(_ method: String, _ route: [String], _ json: [String: Any], _ viewer: User?) -> Response {
     guard let index = records.firstIndex(where: { $0.wishlist.shareToken == route.first }) else {
       return error(404, "WISHLIST_NOT_FOUND")
@@ -382,7 +446,7 @@ nonisolated final class MockBackend: @unchecked Sendable {
       let owner = accounts.first { $0.user.id == record.ownerID }!.user
       let header = SharedWishlist.Header(
         id: record.wishlist.id, title: record.wishlist.title, description: record.wishlist.description,
-        eventDate: record.wishlist.eventDate, ownerName: owner.displayName)
+        eventDate: record.wishlist.eventDate, ownerId: owner.id, ownerName: owner.displayName)
       let items = record.items.sorted {
         $0.priority != $1.priority ? $0.priority > $1.priority : $0.createdAt < $1.createdAt
       }

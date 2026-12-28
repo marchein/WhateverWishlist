@@ -9,6 +9,7 @@ import { AddPage } from './add.page';
 
 describe('AddPage (bookmarklet target)', () => {
   const list = (id: string, title: string): Wishlist => ({
+    isPublic: false,
     id, title, description: null, eventDate: null, shareToken: `token-${id}`, createdAt: '', updatedAt: '',
   });
   const scraped: ScrapeResult = {

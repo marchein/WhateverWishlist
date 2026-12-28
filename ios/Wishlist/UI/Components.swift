@@ -106,6 +106,17 @@ struct Tile<Content: View>: View {
   }
 }
 
+/// Icon next to the title. Inside a List the standard styles give the icon the wide column of list rows,
+/// which leaves too little room in buttons.
+struct CompactLabelStyle: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: 8) {
+      configuration.icon
+      configuration.title
+    }
+  }
+}
+
 /// Simple wrapping layout for link chips.
 struct FlowLayout: Layout {
   var spacing: CGFloat = 8

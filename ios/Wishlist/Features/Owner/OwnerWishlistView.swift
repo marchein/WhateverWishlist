@@ -27,6 +27,8 @@ struct OwnerWishlistView: View {
   @State private var selected: Set<String> = []
   @State private var moveRequest: MoveRequest?
   @State private var moving = false
+  @State private var isPublic = false
+  @State private var visibilityBusy = false
   @Namespace private var zoom
 
   @State private var sorted = SortedItemsCache()
@@ -80,7 +82,7 @@ struct OwnerWishlistView: View {
       }
     }
     .sheet(isPresented: $regenerating) {
-      RegenerateLinkSheet(wishlistID: id, followerCount: wishlist?.followerCount ?? 0) { updated in
+      RegenerateLinkSheet(wishlistID: id, followerCount: wishlist?.followerCount ?? 0, isPublic: isPublic) { updated in
         wishlist?.shareToken = updated.shareToken
         model.forget(token: token)
         model.remember(ownLists: [updated])
@@ -152,11 +154,29 @@ struct OwnerWishlistView: View {
             }
             .prominentButtonStyle()
           }
-          .labelStyle(.titleAndIcon)
+          .labelStyle(CompactLabelStyle())
           .lineLimit(1)
+          .minimumScaleFactor(0.8)
           .buttonStyle(.borderless)
         }
         .listRowSeparator(.hidden)
+        // In this section rather than its own, so the wishes don't move further down.
+        Toggle(isOn: Binding(get: { isPublic }, set: { value in Task { await setPublic(value) } })) {
+          HStack(spacing: 12) {
+            Image(systemName: isPublic ? "globe" : "lock.fill")
+              .foregroundStyle(.tint)
+              .frame(width: 24)
+              .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(l10n.t(.visibilityLabel))
+              Text(l10n.t(isPublic ? .visibilityPublicHint : .visibilityPrivateHint))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+          }
+        }
+        .disabled(visibilityBusy)
+        .accessibilityIdentifier("owner.public")
         if let count = wishlist.followerCount, count > 0 {
           Button {
             showingFollowers = true
@@ -377,8 +397,27 @@ struct OwnerWishlistView: View {
 
   // MARK: Actions
 
+  private func setPublic(_ value: Bool) async {
+    guard let title = wishlist?.title, !visibilityBusy, value != isPublic else { return }
+    withAnimation { isPublic = value }
+    visibilityBusy = true
+    defer { visibilityBusy = false }
+    do {
+      _ = try await model.api.setVisibility(id: id, isPublic: value)
+      wishlist?.isPublic = value
+      if let wishlist { model.remember(wishlist) }
+      model.show(success: l10n.t(value ? .visibilityNowPublic : .visibilityNowPrivate, ["title": title]))
+    } catch {
+      withAnimation { isPublic = !value }
+      model.show(error: error)
+    }
+  }
+
   private func load() async {
-    if wishlist == nil { wishlist = model.cachedOwned(id: id) }
+    if wishlist == nil {
+      wishlist = model.cachedOwned(id: id)
+      isPublic = wishlist?.isPublic == true
+    }
     do {
       let fresh = try await model.api.getWishlist(id: id)
       // Changes to a list already on screen (a wish added in the editor) animate; the first fill doesn't,
@@ -389,6 +428,7 @@ struct OwnerWishlistView: View {
       } else if wishlist != fresh {
         withAnimation { wishlist = fresh }
       }
+      if !visibilityBusy { isPublic = fresh.isPublic == true }
       // Wishes removed meanwhile (e.g. on another device) can't be moved any more.
       selected.formIntersection(fresh.items.map(\.id))
       if fresh.items.isEmpty { stopSelecting() }
@@ -740,6 +780,7 @@ struct RegenerateLinkSheet: View {
   @Environment(\.dismiss) private var dismiss
   let wishlistID: String
   let followerCount: Int
+  let isPublic: Bool
   let onDone: (Wishlist) -> Void
 
   /// Followers are kept unless the owner switches the toggle off.
@@ -765,12 +806,17 @@ struct RegenerateLinkSheet: View {
           }
           .accessibilityIdentifier("regenerate.keepFollowers")
         } footer: {
-          Label(
-            l10n.t(keepFollowers ? .detailRegenerateKeepHint : .detailRegenerateRemoveHint),
-            systemImage: keepFollowers ? "info.circle" : "exclamationmark.triangle"
-          )
-          .foregroundStyle(keepFollowers ? Color.secondary : Color.orange)
-          .contentTransition(.opacity)
+          VStack(alignment: .leading, spacing: 8) {
+            Label(
+              l10n.t(keepFollowers ? .detailRegenerateKeepHint : .detailRegenerateRemoveHint),
+              systemImage: keepFollowers ? "info.circle" : "exclamationmark.triangle"
+            )
+            .foregroundStyle(keepFollowers ? Color.secondary : Color.orange)
+            .contentTransition(.opacity)
+            if isPublic, !keepFollowers {
+              Label(l10n.t(.detailRegeneratePublicHint), systemImage: "globe").foregroundStyle(Color.secondary)
+            }
+          }
         }
       }
       .disabled(busy)

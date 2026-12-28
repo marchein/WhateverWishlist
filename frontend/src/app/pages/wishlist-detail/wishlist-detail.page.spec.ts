@@ -13,7 +13,7 @@ import { WishlistDetailPage } from './wishlist-detail.page';
 describe('Owner editing at the canonical share address', () => {
   const wishlist: WishlistWithItems = {
     id: 'list-id', title: 'Birthday', description: null, eventDate: null,
-    shareToken: 'existing-token', createdAt: '', updatedAt: '', items: [],
+    shareToken: 'existing-token', createdAt: '', updatedAt: '', items: [], isPublic: false,
   };
   const getWishlist = vi.fn();
   const regenerateShareToken = vi.fn();
@@ -22,6 +22,7 @@ describe('Owner editing at the canonical share address', () => {
   const moveItems = vi.fn();
   const chooseTarget = vi.fn();
   const alertCreate = vi.fn();
+  const updateWishlist = vi.fn();
   const alertDismiss = vi.fn();
   const menuChoice = vi.fn();
   const navigateRoot = vi.fn();
@@ -35,6 +36,7 @@ describe('Owner editing at the canonical share address', () => {
     addIcons({ add, close, copyOutline, ellipsisVertical, eyeOffOutline, eyeOutline, giftOutline, shareSocialOutline });
     getWishlist.mockReset().mockResolvedValue(wishlist);
     regenerateShareToken.mockReset().mockResolvedValue({ ...wishlist, shareToken: 'new-token' });
+    updateWishlist.mockReset().mockResolvedValue(wishlist);
     navigateRoot.mockReset();
     listFollowers.mockReset().mockResolvedValue([
       { userId: 'fred', displayName: 'Fred', followedAt: '2026-02-01T10:00:00.000Z' },
@@ -61,7 +63,7 @@ describe('Owner editing at the canonical share address', () => {
     TestBed.configureTestingModule({
       imports: [WishlistDetailPage],
       providers: [
-        { provide: ApiService, useValue: { getWishlist, regenerateShareToken, listFollowers, removeFollower, moveItems } },
+        { provide: ApiService, useValue: { getWishlist, updateWishlist, regenerateShareToken, listFollowers, removeFollower, moveItems } },
         { provide: MoveDialog, useValue: { chooseTarget } },
         { provide: NavController, useValue: { navigateRoot, navigateBack: vi.fn() } },
         { provide: NotifyService, useValue: { error, success } },
@@ -102,6 +104,19 @@ describe('Owner editing at the canonical share address', () => {
     await fixture.whenStable();
     expect(getWishlist).toHaveBeenCalledTimes(2);
     expect(fixture.componentInstance.shareUrl()).toMatch(/\/s\/existing-token$/);
+  });
+
+  it('makes the list public and goes back when that fails', async () => {
+    const page = (await createEditor()).componentInstance;
+    expect(page.isPublic()).toBe(false);
+    await page.setPublic(true);
+    expect(updateWishlist).toHaveBeenCalledWith(wishlist.id, { isPublic: true });
+    expect(page.isPublic()).toBe(true);
+    expect(success).toHaveBeenCalledTimes(1);
+    updateWishlist.mockRejectedValue(new Error('offline'));
+    await page.setPublic(false);
+    expect(page.isPublic()).toBe(true);
+    expect(error).toHaveBeenCalledTimes(1);
   });
 
   it('shows wish notes and orders wishes like the guest view', async () => {

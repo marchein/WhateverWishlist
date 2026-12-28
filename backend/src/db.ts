@@ -67,6 +67,26 @@ const migrations: string[] = [
   );
   CREATE INDEX idx_wishlist_follows_wishlist ON wishlist_follows(wishlist_id);
   `,
+  `
+  -- NULL = private (only people with the link); otherwise also shown to followers of the owner.
+  ALTER TABLE wishlists ADD COLUMN public_since TEXT;
+
+  CREATE TABLE user_follows (
+    follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at  TEXT NOT NULL,
+    PRIMARY KEY (follower_id, user_id)
+  );
+  CREATE INDEX idx_user_follows_user ON user_follows(user_id);
+
+  -- Requests per user and hour (hours since 1970).
+  CREATE TABLE api_requests (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    hour    INTEGER NOT NULL,
+    count   INTEGER NOT NULL,
+    PRIMARY KEY (user_id, hour)
+  ) WITHOUT ROWID;
+  `,
 ];
 
 export function openDatabase(file: string): DB {

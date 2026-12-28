@@ -22,7 +22,7 @@
 
   @if (loading()) {
     <div class="center"><ion-spinner /></div>
-  } @else if (wishlists().length === 0 && followed().length === 0) {
+  } @else if (wishlists().length === 0 && followed().length === 0 && people().length === 0) {
     <div class="empty">
       <ion-icon name="gift-outline" color="medium" />
       <h2>{{ 'wishlists.greeting' | t: { name: auth.user()?.displayName } }}</h2>
@@ -55,6 +55,12 @@
                     @if (wishlist.eventDate) {
                       · {{ wishlist.eventDate | localDate }}
                     }
+                    · <ion-icon
+                      class="visibility"
+                      [name]="wishlist.isPublic ? 'globe-outline' : 'lock-closed-outline'"
+                      aria-hidden="true"
+                    />
+                    {{ (wishlist.isPublic ? 'visibility.public' : 'visibility.private') | t }}
                   </p>
                 </ion-label>
               </ion-item>
@@ -78,7 +84,8 @@
         @if (followed().length) {
           <ion-list class="card-list" lines="full">
             @for (wishlist of followed(); track wishlist.id) {
-              <ion-item-sliding>
+              <!-- Lists shown because of their owner go away by unfollowing that person instead. -->
+              <ion-item-sliding [disabled]="wishlist.followedVia === 'user'">
                 <ion-item [routerLink]="['/s', wishlist.shareToken]" detail>
                   <div slot="start" class="tile followed-tile" aria-hidden="true">
                     {{ wishlist.ownerName.charAt(0).toUpperCase() }}
@@ -110,6 +117,28 @@
           </div>
         }
       </section>
+
+      @if (people().length) {
+        <section class="people" aria-labelledby="people-heading">
+          <div class="section-header">
+            <h2 id="people-heading">{{ 'wishlists.people' | t }}</h2>
+            <span class="count">{{ people().length }}</span>
+          </div>
+          <ion-list class="card-list" lines="full">
+            @for (person of people(); track person.id) {
+              <ion-item [routerLink]="['/u', person.id]" detail>
+                <div slot="start" class="tile followed-tile" aria-hidden="true">
+                  {{ person.displayName.charAt(0).toUpperCase() }}
+                </div>
+                <ion-label>
+                  <h3>{{ person.displayName }}</h3>
+                  <p>{{ 'wishlists.listCount' | t: { count: person.wishlistCount } }}</p>
+                </ion-label>
+              </ion-item>
+            }
+          </ion-list>
+        </section>
+      }
     </div>
   }
 
@@ -148,6 +177,13 @@
 
       <label for="wishlist-date">{{ 'wishlists.dateOptional' | t }}</label>
       <input id="wishlist-date" formControlName="eventDate" type="date" [readonly]="saving()" />
+
+      <ion-toggle class="dialog-toggle" justify="space-between" formControlName="isPublic" aria-describedby="public-hint">
+        {{ 'visibility.label' | t }}
+      </ion-toggle>
+      <p id="public-hint" class="dialog-hint">
+        {{ (form.controls.isPublic.value ? 'visibility.publicHint' : 'visibility.privateHint') | t }}
+      </p>
 
       <div class="dialog-actions">
         <ion-button fill="outline" type="button" [disabled]="saving()" (click)="creating.set(false)">

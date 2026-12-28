@@ -167,6 +167,20 @@ private func item(
     #expect(!shared.items[0].isFullyBought)
   }
 
+  @Test func readsListsFromServersWithoutVisibility() throws {
+    let json = #"{"id":"a","title":"A","shareToken":"tokentoken","createdAt":"","updatedAt":""}"#
+    #expect(try JSONDecoder().decode(Wishlist.self, from: Data(json.utf8)).isPublic == nil)
+  }
+
+  @Test func visibilityIsOnlySentWhenChosen() throws {
+    func keys(_ input: WishlistInput) throws -> Set<String> {
+      let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(input)) as? [String: Any]
+      return Set(object.map { Array($0.keys) } ?? [])
+    }
+    #expect(try keys(WishlistInput(title: "A")) == ["title", "description", "eventDate"])
+    #expect(try keys(WishlistInput(title: "A", isPublic: false)).contains("isPublic"))
+  }
+
   @Test func toleratesUnknownScrapeSources() throws {
     let json = """
       {"input":"x","url":null,"finalUrl":null,"status":"partial","title":"T","image":null,"price":null,

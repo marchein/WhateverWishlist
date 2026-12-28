@@ -7,18 +7,20 @@ struct WishlistsView: View {
 
   @State private var wishlists: [Wishlist] = []
   @State private var followed: [FollowedWishlist] = []
+  @State private var people: [FollowedUser] = []
   @State private var loading = true
   @State private var creating = false
   @State private var openingLink = false
   @State private var confirmingLogout = false
 
+  private var nothingToList: Bool { wishlists.isEmpty && followed.isEmpty && people.isEmpty }
   private var greeting: String { l10n.t(.wishlistsGreeting, ["name": model.user?.displayName ?? ""]) }
 
   var body: some View {
     Group {
-      if loading && wishlists.isEmpty && followed.isEmpty {
+      if loading && nothingToList {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-      } else if wishlists.isEmpty && followed.isEmpty {
+      } else if nothingToList {
         empty
       } else {
         list
@@ -70,12 +72,13 @@ struct WishlistsView: View {
         }
         ForEach(wishlists) { wishlist in
           NavigationLink(value: Route.wishlist(token: wishlist.shareToken)) {
-            row(
+            WishlistRow(
               title: wishlist.title,
               subtitle: [
                 l10n.t(.wishlistsWishCount, count: wishlist.itemCount ?? 0),
                 l10n.formatDate(wishlist.eventDate),
-              ]
+              ],
+              isPublic: wishlist.isPublic
             ) {
               Tile { Image(systemName: "gift.fill").font(.title3) }
             }
@@ -104,7 +107,7 @@ struct WishlistsView: View {
         }
         ForEach(followed) { wishlist in
           NavigationLink(value: Route.wishlist(token: wishlist.shareToken)) {
-            row(
+            WishlistRow(
               title: wishlist.title,
               subtitle: [
                 l10n.t(.wishlistsOwnerName, ["name": wishlist.ownerName]),
@@ -117,29 +120,54 @@ struct WishlistsView: View {
               }
             }
           }
+          // Lists shown because of their owner go away by unfollowing that person instead.
           .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-              Task { await unfollow(wishlist) }
-            } label: {
-              Label(l10n.t(.wishlistsUnfollow), systemImage: "bookmark.slash")
+            if wishlist.followedVia != "user" {
+              Button(role: .destructive) {
+                Task { await unfollow(wishlist) }
+              } label: {
+                Label(l10n.t(.wishlistsUnfollow), systemImage: "bookmark.slash")
+              }
             }
           }
           .contextMenu {
-            Button(role: .destructive) {
-              Task { await unfollow(wishlist) }
-            } label: {
-              Label(l10n.t(.wishlistsUnfollow), systemImage: "bookmark.slash")
+            if wishlist.followedVia != "user" {
+              Button(role: .destructive) {
+                Task { await unfollow(wishlist) }
+              } label: {
+                Label(l10n.t(.wishlistsUnfollow), systemImage: "bookmark.slash")
+              }
             }
           }
         }
       } header: {
         sectionHeader(l10n.t(.wishlistsFollowed), count: followed.count)
       }
+
+      if !people.isEmpty {
+        Section {
+          ForEach(people) { person in
+            NavigationLink(value: Route.profile(userID: person.id)) {
+              WishlistRow(
+                title: person.displayName, subtitle: [l10n.t(.wishlistsListCount, count: person.wishlistCount)]
+              ) {
+                Tile(tint: .orange) {
+                  Text(person.displayName.prefix(1).uppercased()).font(.title3.bold())
+                }
+              }
+            }
+            .accessibilityIdentifier("person.\(person.displayName)")
+          }
+        } header: {
+          sectionHeader(l10n.t(.wishlistsPeople), count: people.count)
+        }
+      }
     }
     .refreshable { await load() }
     .softScrollEdges()
     .animation(.default, value: wishlists)
     .animation(.default, value: followed)
+    .animation(.default, value: people)
   }
 
   private var empty: some View {
@@ -167,19 +195,6 @@ struct WishlistsView: View {
       }
     }
     .refreshable { await load() }
-  }
-
-  private func row(title: String, subtitle: [String], @ViewBuilder tile: () -> some View) -> some View {
-    HStack(spacing: 14) {
-      tile()
-      VStack(alignment: .leading, spacing: 3) {
-        Text(title).font(.headline).lineLimit(2)
-        Text(subtitle.filter { !$0.isEmpty }.joined(separator: " · "))
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-      }
-    }
-    .padding(.vertical, 4)
   }
 
   private func sectionHeader(_ title: String, count: Int) -> some View {
@@ -243,9 +258,11 @@ struct WishlistsView: View {
     do {
       async let own = model.api.listWishlists()
       async let others = model.api.listFollowedWishlists()
-      let (ownLists, otherLists) = try await (own, others)
+      async let followedPeople = model.api.listFollowedUsers()
+      let (ownLists, otherLists, otherPeople) = try await (own, others, followedPeople)
       wishlists = ownLists
       followed = otherLists
+      people = otherPeople
       model.remember(ownLists: ownLists)
     } catch {
       model.show(error: error)
@@ -257,7 +274,8 @@ struct WishlistsView: View {
   private func unfollow(_ wishlist: FollowedWishlist) async {
     do {
       _ = try await model.api.unfollow(token: wishlist.shareToken)
-      followed.removeAll { $0.id == wishlist.id }
+      // Reload: a public list stays when the user also follows its owner.
+      await load()
       model.show(success: l10n.t(.wishlistsUnfollowed, ["title": wishlist.title]))
     } catch {
       model.show(error: error)
@@ -274,6 +292,7 @@ struct CreateWishlistSheet: View {
   @State private var title = ""
   @State private var hasDate = false
   @State private var date = Date()
+  @State private var isPublic = false
   @State private var saving = false
   @FocusState private var focused: Bool
 
@@ -301,6 +320,12 @@ struct CreateWishlistSheet: View {
               .datePickerStyle(.graphical)
               .labelsHidden()
           }
+        }
+        Section {
+          Toggle(l10n.t(.visibilityLabel), isOn: $isPublic)
+            .accessibilityIdentifier("createWishlist.public")
+        } footer: {
+          Text(l10n.t(isPublic ? .visibilityPublicHint : .visibilityPrivateHint))
         }
       }
       .disabled(saving)
@@ -338,7 +363,9 @@ struct CreateWishlistSheet: View {
     defer { saving = false }
     do {
       let wishlist = try await model.api.createWishlist(
-        WishlistInput(title: title.trimmed, description: nil, eventDate: hasDate ? L10n.dateOnlyString(date) : nil))
+        WishlistInput(
+          title: title.trimmed, description: nil, eventDate: hasDate ? L10n.dateOnlyString(date) : nil,
+          isPublic: isPublic))
       dismiss()
       onCreated(wishlist)
     } catch {

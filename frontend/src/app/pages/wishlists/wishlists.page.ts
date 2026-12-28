@@ -21,6 +21,7 @@ import {
   IonRouterLink,
   IonSpinner,
   IonTitle,
+  IonToggle,
   IonToolbar,
   NavController,
   type RefresherCustomEvent,
@@ -30,7 +31,7 @@ import { ApiService } from '../../core/api.service';
 import { LanguageSwitchComponent } from '../../components/language-switch.component';
 import { AuthService } from '../../core/auth.service';
 import { I18nService, LocalDatePipe, TranslatePipe } from '../../core/i18n/i18n';
-import type { FollowedWishlist, Wishlist } from '../../core/models';
+import type { FollowedUser, FollowedWishlist, Wishlist } from '../../core/models';
 import { NotifyService } from '../../core/ui';
 
 @Component({
@@ -47,6 +48,7 @@ import { NotifyService } from '../../core/ui';
     IonHeader,
     IonToolbar,
     IonTitle,
+    IonToggle,
     IonButtons,
     IonButton,
     IonIcon,
@@ -75,6 +77,7 @@ export class WishlistsPage implements ViewWillEnter {
 
   readonly wishlists = signal<Wishlist[]>([]);
   readonly followed = signal<FollowedWishlist[]>([]);
+  readonly people = signal<FollowedUser[]>([]);
   readonly loading = signal(true);
   readonly creating = signal(false);
   readonly saving = signal(false);
@@ -86,6 +89,7 @@ export class WishlistsPage implements ViewWillEnter {
       validators: [Validators.required, Validators.maxLength(120), Validators.pattern(/\S/)],
     }),
     eventDate: new FormControl('', { nonNullable: true }),
+    isPublic: new FormControl(false, { nonNullable: true }),
   });
 
   ionViewWillEnter(): void {
@@ -94,9 +98,14 @@ export class WishlistsPage implements ViewWillEnter {
 
   async load(event?: RefresherCustomEvent): Promise<void> {
     try {
-      const [own, followed] = await Promise.all([this.api.listWishlists(), this.api.listFollowedWishlists()]);
+      const [own, followed, people] = await Promise.all([
+        this.api.listWishlists(),
+        this.api.listFollowedWishlists(),
+        this.api.listFollowedUsers(),
+      ]);
       this.wishlists.set(own);
       this.followed.set(followed);
+      this.people.set(people);
     } catch (error) {
       await this.notify.error(error);
     } finally {
@@ -108,7 +117,8 @@ export class WishlistsPage implements ViewWillEnter {
   async unfollow(wishlist: FollowedWishlist): Promise<void> {
     try {
       await this.api.unfollowWishlist(wishlist.shareToken);
-      this.followed.update((lists) => lists.filter((list) => list.id !== wishlist.id));
+      // Reload: a public list stays when the user also follows its owner.
+      await this.load();
       await this.notify.success(this.i18n.t('wishlists.unfollowed', { title: wishlist.title }));
     } catch (error) {
       await this.notify.error(error);
@@ -128,13 +138,14 @@ export class WishlistsPage implements ViewWillEnter {
       return;
     }
 
-    const { title, eventDate } = this.form.getRawValue();
+    const { title, eventDate, isPublic } = this.form.getRawValue();
     this.saving.set(true);
     try {
       const wishlist = await this.api.createWishlist({
         title: title.trim(),
         description: null,
         eventDate: eventDate || null,
+        isPublic,
       });
       await this.createModal().dismiss(undefined, 'confirm');
       this.creating.set(false);

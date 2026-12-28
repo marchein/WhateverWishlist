@@ -29,7 +29,7 @@ describe('Shared wishlist owner and recipient views', () => {
   let loggedIn = false;
   const response = (isOwner: boolean): SharedWishlist => ({
     wishlist: {
-      id: 'list-id', title: 'Birthday', description: null, eventDate: null, ownerName: 'Owner',
+      id: 'list-id', title: 'Birthday', description: null, eventDate: null, ownerId: 'owner-id', ownerName: 'Owner',
     },
     isOwner,
     items: [],
@@ -163,6 +163,7 @@ describe('Shared wishlist owner and recipient views', () => {
     await fixture.componentInstance.load();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('ion-button.follow')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.owner-link')?.getAttribute('href')).toBe('/u/owner-id');
 
     loggedIn = true;
     getShared.mockResolvedValue(response(true));

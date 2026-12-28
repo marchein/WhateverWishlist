@@ -16,6 +16,14 @@ import {
 
 export const newShareToken = () => randomBytes(16).toString('base64url');
 
+/** Makes a list public or private; setting what it already is changes nothing. */
+export function setVisibility(db: DB, wishlistId: string, isPublic: boolean): void {
+  db.prepare(
+    `UPDATE wishlists SET public_since = @since, updated_at = @time
+     WHERE id = @id AND (public_since IS NULL) = @wasPrivate`,
+  ).run({ since: isPublic ? now() : null, time: now(), id: wishlistId, wasPrivate: isPublic ? 1 : 0 });
+}
+
 /** Builds "col = @key" assignments only for keys the client actually sent (PATCH semantics). */
 function pickUpdates(req: Request, parsed: Record<string, unknown>, columns: Record<string, string>) {
   const sets: string[] = [];
@@ -71,19 +79,23 @@ export function wishlistsRouter(db: DB): Router {
     res.json(rows.map(toWishlistDto));
   });
 
-  // Lists of other people the user follows through their share link.
+  // Other people's lists on the start page: saved through their share link, or public lists of people the
+  // user follows. A list that is made public counts as followed from then on, so it shows up on top.
   router.get('/followed', (req, res) => {
     const rows = db
       .prepare(
-        `SELECT w.*, u.display_name AS owner_name, f.created_at AS followed_at,
+        `SELECT w.*, u.display_name AS owner_name, lf.user_id IS NOT NULL AS via_list,
+                COALESCE(lf.created_at, MAX(uf.created_at, w.public_since)) AS followed_at,
                 (SELECT COUNT(*) FROM items i WHERE i.wishlist_id = w.id) AS item_count
-         FROM wishlist_follows f
-         JOIN wishlists w ON w.id = f.wishlist_id
+         FROM wishlists w
          JOIN users u ON u.id = w.owner_id
-         WHERE f.user_id = ? AND w.owner_id != f.user_id
-         ORDER BY f.created_at DESC`,
+         LEFT JOIN wishlist_follows lf ON lf.wishlist_id = w.id AND lf.user_id = @user
+         LEFT JOIN user_follows uf ON uf.user_id = w.owner_id AND uf.follower_id = @user
+         WHERE w.owner_id != @user
+           AND (lf.user_id IS NOT NULL OR (uf.follower_id IS NOT NULL AND w.public_since IS NOT NULL))
+         ORDER BY followed_at DESC, w.id`,
       )
-      .all(req.user!.id) as (WishlistRow & { item_count: number; owner_name: string; followed_at: string })[];
+      .all({ user: req.user!.id }) as Parameters<typeof toFollowedWishlistDto>[0][];
     res.json(rows.map(toFollowedWishlistDto));
   });
 
@@ -97,12 +109,13 @@ export function wishlistsRouter(db: DB): Router {
       description: input.description,
       event_date: input.eventDate,
       share_token: newShareToken(),
+      public_since: input.isPublic ? timestamp : null,
       created_at: timestamp,
       updated_at: timestamp,
     };
     db.prepare(
-      `INSERT INTO wishlists (id, owner_id, title, description, event_date, share_token, created_at, updated_at)
-       VALUES (@id, @owner_id, @title, @description, @event_date, @share_token, @created_at, @updated_at)`,
+      `INSERT INTO wishlists (id, owner_id, title, description, event_date, share_token, public_since, created_at, updated_at)
+       VALUES (@id, @owner_id, @title, @description, @event_date, @share_token, @public_since, @created_at, @updated_at)`,
     ).run(row);
     res.status(201).json(toWishlistDto({ ...row, item_count: 0 }));
   });
@@ -135,6 +148,7 @@ export function wishlistsRouter(db: DB): Router {
         id: wishlist.id,
       });
     }
+    if (input.isPublic !== undefined) setVisibility(db, wishlist.id, input.isPublic);
     res.json(toWishlistDto(getOwnedWishlist(wishlist.id, req.user!.id)));
   });
 

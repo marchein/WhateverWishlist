@@ -14,6 +14,8 @@ export interface WishlistRow {
   description: string | null;
   event_date: string | null;
   share_token: string;
+  /** null: private, only visible with the link. Otherwise also shown to people who follow the owner. */
+  public_since: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -57,15 +59,19 @@ export const toWishlistDto = (row: WishlistRow & { item_count?: number }) => ({
   description: row.description,
   eventDate: row.event_date,
   shareToken: row.share_token,
+  isPublic: row.public_since !== null,
   itemCount: row.item_count,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
 
 export const toFollowedWishlistDto = (
-  row: WishlistRow & { item_count: number; owner_name: string; followed_at: string },
+  row: WishlistRow & { item_count: number; owner_name: string; followed_at: string; via_list: number },
 ) => ({
   ...toWishlistDto(row),
+  ownerId: row.owner_id,
+  /** "list": saved through its link. "user": shown because the viewer follows the owner and the list is public. */
+  followedVia: row.via_list ? 'list' : 'user',
   ownerName: row.owner_name,
   followedAt: row.followed_at,
 });
