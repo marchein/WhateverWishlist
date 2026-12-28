@@ -51,7 +51,7 @@ struct OwnerWishlistView: View {
       }
     }
     .background(Color(.systemGroupedBackground))
-    .navigationTitle(wishlist?.title ?? "")
+    .navigationTitle(wishlist?.title ?? model.title(token: token) ?? "")
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(selecting)
     .toolbar { toolbar }

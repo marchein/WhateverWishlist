@@ -3,7 +3,7 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/wishlists" [text]="'common.back' | t" />
     </ion-buttons>
-    <ion-title>{{ profile()?.displayName ?? ('app.title' | t) }}</ion-title>
+    <ion-title>{{ name() }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -77,6 +77,14 @@
       </div>
     </div>
   } @else {
-    <div class="ion-text-center ion-padding"><ion-spinner /></div>
+    <div class="page-column">
+      @if (name(); as name) {
+        <header class="profile">
+          <div class="avatar" aria-hidden="true">{{ name.charAt(0).toUpperCase() }}</div>
+          <h1>{{ name }}</h1>
+        </header>
+      }
+      <div class="late-spinner"><ion-spinner /></div>
+    </div>
   }
 </ion-content>

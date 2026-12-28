@@ -16,6 +16,7 @@ import { SharedWishlistPage } from './shared-wishlist.page';
 class OwnerEditorStubComponent {
   readonly id = input.required<string>();
   readonly revision = input(0);
+  readonly knownTitle = input<string>();
   readonly sort = model('newest');
   readonly preview = output<void>();
 }

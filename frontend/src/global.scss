@@ -397,3 +397,16 @@ ion-list.card-list {
   outline: 2px solid var(--ion-color-primary);
   outline-offset: 2px;
 }
+
+/* Only appears when loading takes a while, so pages that load quickly don't flash a spinner. */
+.late-spinner {
+  padding: 32px 16px;
+  text-align: center;
+  animation: late-spinner 0.2s 0.5s backwards;
+}
+
+@keyframes late-spinner {
+  from {
+    opacity: 0;
+  }
+}

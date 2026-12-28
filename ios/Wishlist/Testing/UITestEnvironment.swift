@@ -296,7 +296,8 @@ nonisolated final class MockBackend: @unchecked Sendable {
         let summary = summary(record)
         return FollowedWishlist(
           id: summary.id, title: summary.title, description: summary.description, eventDate: summary.eventDate,
-          shareToken: summary.shareToken, itemCount: summary.itemCount, ownerName: owner.displayName,
+          shareToken: summary.shareToken, isPublic: summary.isPublic, itemCount: summary.itemCount,
+          createdAt: summary.createdAt, ownerId: owner.id, ownerName: owner.displayName,
           followedVia: isSaved(record, by: viewer) ? "list" : "user",
           followedAt: record.followers.first { $0.userId == viewer.id }?.followedAt ?? record.wishlist.updatedAt)
       }

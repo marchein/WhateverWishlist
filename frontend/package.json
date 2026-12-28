@@ -1,6 +1,6 @@
 {
   "name": "frontend",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "author": "Marc Hein",
   "homepage": "https://hein.cx/",
   "scripts": {
@@ -43,7 +43,8 @@
   },
   "overrides": {
     "glob": "14.0.3",
-    "minimatch": "11.0.4"
+    "minimatch": "11.0.30",
+    "semver": "7.8.6"
   },
   "description": "Frontend for the wishlist application"
 }

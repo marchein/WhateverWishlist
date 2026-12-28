@@ -87,6 +87,8 @@ export class WishlistDetailPage implements OnChanges {
   /** Supplied only after the shared API confirms this viewer owns the list. */
   readonly id = input.required<string>();
   readonly revision = input(0);
+  /** Shown until the list has loaded. */
+  readonly knownTitle = input<string>();
   /** Shared with the guest preview so both views list wishes in the same order. */
   readonly sort = model<Sort>('newest');
   /** Asks the parent to show the list the way guests see it, still without purchases. */

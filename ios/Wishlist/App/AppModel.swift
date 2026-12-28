@@ -51,6 +51,9 @@ final class AppModel {
   @ObservationIgnored private var sharedCache: [String: SharedWishlist] = [:]
   @ObservationIgnored private var ownedCache: [String: WishlistWithItems] = [:]
   @ObservationIgnored private var ownedIDs: [String: String] = [:]
+  @ObservationIgnored private var profileCache: [String: UserProfile] = [:]
+  @ObservationIgnored private var ownerNames: [String: String] = [:]
+  @ObservationIgnored private var titles: [String: String] = [:]
 
   var isLoggedIn: Bool { token != nil }
 
@@ -131,7 +134,9 @@ final class AppModel {
 
   func remember(_ shared: SharedWishlist, token: String) {
     sharedCache[token] = shared
+    titles[token] = shared.wishlist.title
     if shared.isOwner { ownedIDs[token] = shared.wishlist.id }
+    if let ownerID = shared.wishlist.ownerId { ownerNames[ownerID] = shared.wishlist.ownerName }
   }
 
   func remember(_ wishlist: WishlistWithItems) {
@@ -140,7 +145,29 @@ final class AppModel {
   }
 
   func remember(ownLists: [Wishlist]) {
-    for list in ownLists { ownedIDs[list.shareToken] = list.id }
+    for list in ownLists {
+      ownedIDs[list.shareToken] = list.id
+      titles[list.shareToken] = list.title
+    }
+  }
+
+  func cachedProfile(id: String) -> UserProfile? { cachesLists ? profileCache[id] : nil }
+  /// Known from a shared list even when the profile was never loaded.
+  func ownerName(id: String) -> String? { profileCache[id]?.displayName ?? ownerNames[id] }
+
+  /// The title of a list some earlier screen showed, so its own screen starts with it.
+  func title(token: String) -> String? { titles[token] }
+
+  func remember(_ profile: UserProfile) {
+    profileCache[profile.id] = profile
+    for list in profile.wishlists { titles[list.shareToken] = list.title }
+  }
+
+  /// Replaces what was known, so someone unfollowed elsewhere doesn't keep an outdated profile.
+  func remember(people: [FollowedUser], lists: [FollowedWishlist]) {
+    profileCache = Dictionary(
+      people.map { ($0.id, UserProfile(following: $0, lists: lists)) }, uniquingKeysWith: { first, _ in first })
+    for list in lists { titles[list.shareToken] = list.title }
   }
 
   func forget(token: String) {
@@ -153,6 +180,9 @@ final class AppModel {
     sharedCache = [:]
     ownedCache = [:]
     ownedIDs = [:]
+    profileCache = [:]
+    ownerNames = [:]
+    titles = [:]
   }
 
   // MARK: Toasts

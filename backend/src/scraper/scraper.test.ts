@@ -75,6 +75,13 @@ describe('extractFromHtml', () => {
     const html = `<meta property="og:image" content="javascript:alert(1)"><title>X</title>`;
     assert.equal(extractFromHtml(html, 'https://a.example/').image, undefined);
   });
+
+  it('answers quickly for absurdly nested pages', () => {
+    const start = performance.now();
+    const result = extractFromHtml('<div>'.repeat(200_000), 'https://a.example/');
+    assert.equal(result.title, undefined);
+    assert.ok(performance.now() - start < 5000);
+  });
 });
 
 describe('extractUrl / guessTitleFromUrl', () => {

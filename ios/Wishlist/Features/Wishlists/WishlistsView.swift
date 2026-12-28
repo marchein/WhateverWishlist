@@ -264,6 +264,7 @@ struct WishlistsView: View {
       followed = otherLists
       people = otherPeople
       model.remember(ownLists: ownLists)
+      model.remember(people: otherPeople, lists: otherLists)
     } catch {
       model.show(error: error)
     }

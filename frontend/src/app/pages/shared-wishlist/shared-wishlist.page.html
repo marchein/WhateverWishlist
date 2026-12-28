@@ -2,6 +2,7 @@
 @if (current && current.isOwner && !previewing()) {
   <app-wishlist-detail
     [id]="current.wishlist.id"
+    [knownTitle]="title()"
     [revision]="revision()"
     [(sort)]="sort"
     (preview)="startPreview()"
@@ -12,7 +13,7 @@
     <ion-buttons slot="start">
       <ion-back-button [text]="'common.back' | t" />
     </ion-buttons>
-    <ion-title>{{ data()?.wishlist?.title ?? ('app.title' | t) }}</ion-title>
+    <ion-title>{{ title() ?? (notFound() ? ('app.title' | t) : '') }}</ion-title>
     <ion-buttons slot="end">
       <ion-button routerLink="/status" [attr.aria-label]="'status.title' | t">
         <ion-icon slot="icon-only" name="information-circle-outline" />
@@ -233,7 +234,7 @@
       <p>{{ 'shared.notFound.text' | t }}</p>
     </div>
   } @else {
-    <div class="ion-padding ion-text-center"><ion-spinner /></div>
+    <div class="late-spinner"><ion-spinner /></div>
   }
   </div>
 

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ApiService } from './api.service';
 import type { AuthResponse, User } from './models';
+import { RecentService } from './recent.service';
 
 const TOKEN_KEY = 'wishlist.token';
 const USER_KEY = 'wishlist.user';
@@ -17,6 +18,7 @@ function readUser(): User | null {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(ApiService);
+  private readonly recent = inject(RecentService);
 
   readonly token = signal<string | null>(localStorage.getItem(TOKEN_KEY));
   readonly user = signal<User | null>(readUser());
@@ -31,6 +33,7 @@ export class AuthService {
   }
 
   logout(): void {
+    this.recent.clear();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     this.token.set(null);
@@ -47,6 +50,7 @@ export class AuthService {
   }
 
   private setSession({ token, user }: AuthResponse): void {
+    this.recent.clear();
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
     this.token.set(token);
