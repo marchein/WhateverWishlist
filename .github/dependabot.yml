@@ -1,23 +1,22 @@
-# Opens one pull request per outdated package from "dependencies" and "devDependencies", including the
+# Every day, opens one pull request per outdated package from "dependencies" and "devDependencies", including the
 # release notes of the package. Security updates arrive independently of this schedule.
+# "interval: daily" would skip the weekend, hence the cron expression.
 # The iOS app uses no third-party packages; add the "swift" ecosystem here once it does.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /backend
     schedule:
-      interval: weekly
-      day: monday
-      time: '06:00'
+      interval: cron
+      cronjob: '0 6 * * *'
       timezone: Europe/Berlin
     open-pull-requests-limit: 20
 
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: weekly
-      day: monday
-      time: '06:00'
+      interval: cron
+      cronjob: '0 6 * * *'
       timezone: Europe/Berlin
     open-pull-requests-limit: 20
     groups:
