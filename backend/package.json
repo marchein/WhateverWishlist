@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "css-select": "^7.0.0",
