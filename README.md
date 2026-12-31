@@ -44,6 +44,7 @@ Never commit the real `.env`.
 | Setting | Purpose |
 | --- | --- |
 | `JWT_SECRET` | Required; at least 32 characters. Keep it stable: changing it signs everyone out. |
+| `ALLOW_REGISTRATION` | `true` (default) lets anyone create an account. Set `false` once everyone has one; existing accounts keep working. |
 | `PUBLIC_URL` | Public origin, e.g. `https://wishlist.example.com`; used in messenger previews. |
 | `WISHLIST_PORT` | Host binding; use `127.0.0.1:8080` with a reverse proxy on the same host. |
 | `TRUST_PROXY` | Number of proxies in front of the container: `1` behind your HTTPS proxy, empty without one. |

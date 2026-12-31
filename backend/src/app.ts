@@ -49,7 +49,7 @@ export function createApp(db: DB, { webDir = config.webDir }: { webDir?: string 
   });
 
   app.get('/api/health', (_req, res) => {
-    res.set('Cache-Control', 'no-store').json({ ok: true, version });
+    res.set('Cache-Control', 'no-store').json({ ok: true, version, registration: config.allowRegistration });
   });
   app.use(appLinksRouter(config.ios));
   app.use('/api', countRequests(db));

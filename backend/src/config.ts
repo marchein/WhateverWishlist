@@ -34,11 +34,21 @@ function parseTrustProxy(value: string | undefined): boolean | number | string {
   return Number.isInteger(asNumber) ? asNumber : value;
 }
 
+function parseFlag(name: string, value: string | undefined, fallback: boolean): boolean {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return fallback;
+  if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
+  if (['false', '0', 'no', 'off'].includes(normalized)) return false;
+  throw new Error(`${name} must be true or false`);
+}
+
 export const config = {
   isProduction,
   port: Number(env.PORT ?? 3000),
   jwtSecret: resolveJwtSecret(),
-  jwtExpiresIn: '30d',
+  jwtExpiresIn: '30d' as const,
+  /** Whether anyone can create an account. */
+  allowRegistration: parseFlag('ALLOW_REGISTRATION', env.ALLOW_REGISTRATION, true),
   databaseFile: env.DATABASE_FILE ?? 'data/wishlist.db',
   uploadDir: env.UPLOAD_DIR ?? 'data/uploads',
   corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:4200,http://localhost:8100')
@@ -61,4 +71,4 @@ export const config = {
     /** Days before deleting unused cached images */
     maxAge: Number(env.IMAGE_CACHE_MAX_AGE ?? 30),
   },
-} as const;
+};

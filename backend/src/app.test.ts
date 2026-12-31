@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { createApp } from './app.js';
+import { config } from './config.js';
 import { openDatabase } from './db.js';
 import { version } from './version.js';
 
@@ -55,11 +56,26 @@ describe('wishlist API', () => {
     db.close();
   });
 
+  it('rejects sign-ups when registration is closed, but not logins', async () => {
+    config.allowRegistration = false;
+    try {
+      const body = { email: 'late@example.com', password: 'secret-password', displayName: 'Lena' };
+      const register = await api('/auth/register', { body });
+      assert.equal(register.status, 403);
+      assert.equal(register.body.code, 'REGISTRATION_DISABLED');
+      assert.equal((await api('/health')).body.registration, false);
+      const login = await api('/auth/login', { body: { email: 'owner@example.com', password: 'secret-password' } });
+      assert.equal(login.status, 200);
+    } finally {
+      config.allowRegistration = true;
+    }
+  });
+
   it('reports the running backend version publicly without caching it', async () => {
     const response = await fetch(`${base}/api/health`);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');
-    assert.deepEqual(await response.json(), { ok: true, version });
+    assert.deepEqual(await response.json(), { ok: true, version, registration: true });
     assert.ok(version.length > 0);
   });
 

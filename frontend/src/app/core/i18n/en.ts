@@ -289,6 +289,7 @@ export const en = {
   'errors.VALIDATION_FAILED': 'Please check your input.',
   'errors.AUTH_REQUIRED': 'Please log in again.',
   'errors.EMAIL_TAKEN': 'An account with this email already exists.',
+  'errors.REGISTRATION_DISABLED': 'New accounts are currently not accepted.',
   'errors.INVALID_CREDENTIALS': 'Invalid email or password.',
   'errors.WISHLIST_NOT_FOUND': 'Wishlist not found.',
   'errors.ITEM_NOT_FOUND': 'This wish no longer exists.',

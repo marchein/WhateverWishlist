@@ -2,9 +2,9 @@ import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, unlinkS
 import { writeFile, readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { fetch } from 'undici';
 import sharp from 'sharp';
 import { config } from '../config.js';
+import { fetchImage } from '../scraper/safe-fetch.js';
 
 interface CacheEntry {
   url: string;
@@ -15,6 +15,9 @@ interface CacheEntry {
 }
 
 const MANIFEST_FILE = 'manifest.json';
+
+/** Everything in the cache was written by sharp as JPEG. */
+const isJpeg = (buffer: Buffer) => buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
 
 export class ImageCache {
   private cacheDir: string;
@@ -167,7 +170,7 @@ export class ImageCache {
     }
 
     try {
-      const imageBuffer = await this.fetchImage(imageUrl);
+      const imageBuffer = await fetchImage(imageUrl);
       const optimizedBuffer = await this.optimizeImage(imageBuffer);
 
       const filePath = path.join(this.cacheDir, hash);
@@ -197,31 +200,9 @@ export class ImageCache {
     }
   }
 
-  private async fetchImage(url: string): Promise<Buffer> {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; WishlistBot/1.0)',
-      },
-      signal: AbortSignal.timeout(30000),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch image: HTTP ${response.status}`);
-    }
-
-    return Buffer.from(await response.arrayBuffer());
-  }
-
+  /** Throws when the data isn't a picture: the cache is public, so nothing else may end up in it. */
   private async optimizeImage(buffer: Buffer): Promise<Buffer> {
-    try {
-      return await sharp(buffer)
-        .rotate()
-        .jpeg({ quality: 75, progressive: true })
-        .toBuffer();
-    } catch (error) {
-      console.error('[ImageCache] Failed to optimize image, using original:', error);
-      return buffer;
-    }
+    return sharp(buffer).rotate().jpeg({ quality: 75, progressive: true }).toBuffer();
   }
 
   async getImage(hash: string): Promise<Buffer | null> {
@@ -231,6 +212,11 @@ export class ImageCache {
     const filePath = path.join(this.cacheDir, hash);
     try {
       const buffer = await readFile(filePath);
+      // Versions before 1.7.0 also stored responses that weren't pictures.
+      if (!isJpeg(buffer)) {
+        await this.deleteImage(hash);
+        return null;
+      }
       entry.lastAccessedAt = Date.now();
       await this.saveManifest();
       return buffer;

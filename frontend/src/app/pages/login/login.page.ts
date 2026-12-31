@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, type OnInit, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -19,6 +19,7 @@ import {
   NavController,
 } from '@ionic/angular';
 import { LanguageSwitchComponent } from '../../components/language-switch.component';
+import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18nService, TranslatePipe } from '../../core/i18n/i18n';
 import { NotifyService } from '../../core/ui';
@@ -48,7 +49,8 @@ import { NotifyService } from '../../core/ui';
     IonSpinner,
   ],
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
+  private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly nav = inject(NavController);
   private readonly notify = inject(NotifyService);
@@ -57,6 +59,8 @@ export class LoginPage {
   readonly returnUrl = input<string>();
   readonly mode = signal<'login' | 'register'>('login');
   readonly busy = signal(false);
+  /** Hides the sign-up tab when the server doesn't accept new accounts. */
+  readonly registrationOpen = signal(true);
   readonly showPassword = signal(false);
 
   readonly form = new FormGroup({
@@ -64,6 +68,17 @@ export class LoginPage {
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8)] }),
   });
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const { registration } = await this.api.health();
+      if (registration !== false) return;
+      this.registrationOpen.set(false);
+      this.mode.set('login');
+    } catch {
+      // Keep the tab; the server rejects the request if sign-up is off.
+    }
+  }
 
   setMode(value: unknown): void {
     this.mode.set(value === 'register' ? 'register' : 'login');
