@@ -60,6 +60,9 @@ tap "E-Mail"
 adb shell input text "$email"
 tap "Passwort"
 adb shell input text "$password"
+# The keyboard covers the button; Back closes it.
+sleep 1
+if adb shell dumpsys input_method | grep "mInputShown=true" > /dev/null; then adb shell input keyevent BACK; sleep 1; fi
 tap "Anmelden"
 show minified-lists "Geburtstag"
 # The session survives a restart.
@@ -70,12 +73,11 @@ open $app "s/$(jq -r .shareToken <<< "$list")"
 show minified-list "Leselampe"
 adb uninstall $app
 
-# The APK people download. Its server may turn GitHub's machines away, so only the app itself is checked.
+# The APK people download. Its server only answers requests from Germany, so just the app itself is checked.
 app=cx.hein.wishlist
 install $app "$release"
 start $app
 show release-login "Eine Liste für all deine Wünsche"
 open $app status
 show release-status "App-Version"
-curl -sS -m 10 -o /dev/null -w 'The server answers this machine with HTTP %{http_code}\n' https://wishlist.hein.cx/api/health || true
 adb uninstall $app
