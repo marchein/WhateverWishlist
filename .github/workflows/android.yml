@@ -118,7 +118,7 @@ jobs:
           for port in 3000 3001; do curl -fsS --retry 20 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$port/api/health"; done
       - name: Build the test app
         working-directory: android
-        run: gradle assembleDebug assembleDebugAndroidTest -Pwishlist.serverUrl=http://10.0.2.2:3000
+        run: gradle assembleDebug assembleDebugAndroidTest assembleMinified -Pwishlist.serverUrl=http://10.0.2.2:3000
       - uses: actions/download-artifact@v8
         with:
           name: WhateverWishlist-apk
@@ -139,7 +139,7 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             gradle connectedDebugAndroidTest -Pwishlist.serverUrl=http://10.0.2.2:3000
-            scripts/smoke-test.sh "$RUNNER_TEMP/WhateverWishlist.apk" app/build/outputs/smoke-test
+            scripts/smoke-test.sh "$RUNNER_TEMP/WhateverWishlist.apk" app/build/outputs/apk/minified/app-minified.apk app/build/outputs/smoke-test
       - name: Backend logs
         if: failure()
         run: tail -n 50 "$RUNNER_TEMP"/backend-*.log

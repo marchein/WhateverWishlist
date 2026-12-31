@@ -28,11 +28,12 @@ node scripts/generate-translations.mjs    # after changing frontend i18n (en.ts/
 ```
 
 The server is set in [gradle.properties](gradle.properties). For a local backend in the emulator use
-`-Pwishlist.serverUrl=http://10.0.2.2:3000` (only debug builds may use HTTP). The version comes from the root
+`-Pwishlist.serverUrl=http://10.0.2.2:3000` (only the debug and minified builds may use HTTP). The version comes from the root
 `package.json`.
 
 The tests in `app/src/androidTest` drive the app against real backends; see the `ui-test` job in the
-[workflow](../.github/workflows/android.yml), which also uploads screenshots.
+[workflow](../.github/workflows/android.yml), which also uploads screenshots. `scripts/smoke-test.sh` then signs in with the `minified` build, which is the release
+build for a local backend, and starts the finished APK.
 
 ## Build on GitHub
 

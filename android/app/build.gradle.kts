@@ -55,6 +55,12 @@ android {
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
     }
+    // The release build for a local backend: shows that nothing breaks when R8 shrinks the code.
+    create("minified") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".minified"
+      signingConfig = signingConfigs.getByName("debug")
+    }
   }
 
   buildFeatures {
