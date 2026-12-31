@@ -14,9 +14,35 @@ A self-hosted wishlist for wishes from any shop. Share one link with friends and
 they can mark gifts as bought, while purchases stay hidden from the logged-in owner.
 Runs in any browser and can be installed to the home screen as a web app (PWA).
 
-**Start here:** [Deploy](#deploy-with-docker) · [Update](#update-or-roll-back) ·
+**Start here:** [Get the apps](#get-the-apps) · [Deploy](#deploy-with-docker) · [Update](#update-or-roll-back) ·
 [Manage users](#command-line-administration) · [Back up](#back-up-and-restore) ·
-[Contribute](#development-and-contributing) · [Publish a release](#build-and-publish-on-github) · [Install the app](#install-as-an-app)
+[Contribute](#development-and-contributing) · [Publish a release](#build-and-publish-on-github) · [Install the web app](#install-as-an-app)
+
+## Get the apps
+
+[![iPhone and iPad: join on TestFlight](https://img.shields.io/badge/iPhone_%26_iPad-TestFlight-0D96F6?style=for-the-badge&logo=apple&logoColor=white)](https://testflight.apple.com/join/rDMA6M2K)
+[![Android: download the APK](https://img.shields.io/badge/Android-Download_APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marchein/WhateverWishlist/releases/latest/download/WhateverWishlist.apk)
+
+**iPhone and iPad** (iOS 18 or later)
+
+1. Install Apple's free [TestFlight](https://apps.apple.com/app/testflight/id899247664) app.
+2. Open the [invitation](https://testflight.apple.com/join/rDMA6M2K) on the device, then tap **Accept** and **Install**.
+
+TestFlight also delivers updates.
+
+**Android** (9 or later)
+
+1. Open the [APK download](https://github.com/marchein/WhateverWishlist/releases/latest/download/WhateverWishlist.apk) on the phone.
+2. Open the downloaded file. Android asks once whether your browser may install apps: allow it, go back and tap
+   **Install**. Play Protect may warn because the app doesn't come from the Play Store.
+3. Optional: to open wishlist links in the app, choose **App status**, then
+   **Open wishlist links in this app**.
+
+There are no automatic updates: download the newest APK from the same link and install it over the app. You stay
+signed in.
+
+Both downloads connect to `wishlist.hein.cx`. For your own server, build the apps with your address
+([iOS](ios/README.md), [Android](android/README.md)) or use the [web app](#install-as-an-app).
 
 ## 🤖 AI-generated project
 
@@ -405,13 +431,9 @@ That version must match the package versions; the release tags and `latest` then
 
 ## Install as an app
 
-WhateverWishlist is a Progressive Web App. There is also a native SwiftUI app for iPhone and iPad in
-[ios/](ios/README.md), which you build yourself in Xcode and point at your server, and a native Android app in
-[android/](android/README.md).
+WhateverWishlist is a Progressive Web App that works with any server. For the native iPhone, iPad and Android apps see
+[Get the apps](#get-the-apps).
 
-- **Android app:** download
-  [WhateverWishlist.apk](https://github.com/marchein/WhateverWishlist/releases/latest/download/WhateverWishlist.apk)
-  on the phone and open it. It is built for the server set in `android/gradle.properties`.
 - **iPhone/iPad (Safari):** open your address, tap **Share → Add to Home Screen**.
 - **Android/desktop (Chrome, Edge):** open your address and choose **Install app** from the browser menu.
 
