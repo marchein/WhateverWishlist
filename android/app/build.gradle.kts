@@ -20,7 +20,9 @@ val keystore: String? = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf(String::i
 
 android {
   namespace = "cx.hein.wishlist"
-  compileSdk = 37
+  compileSdk {
+    version = release(37) { minorApiLevel = 2 }
+  }
 
   defaultConfig {
     applicationId = "cx.hein.wishlist"

@@ -115,16 +115,14 @@ fun StatusScreen() {
 @Composable
 private fun Entry(label: String, value: @Composable () -> Unit) = ListItem(
   overlineContent = { Text(label) },
-  headlineContent = value,
   colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-)
+) { value() }
 
 @Composable
 private fun Action(icon: ImageVector, text: String, hint: String? = null, onClick: () -> Unit) = AppCard(onClick = onClick) {
   ListItem(
     leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
-    headlineContent = { Text(text) },
     supportingContent = hint?.let { { Text(it) } },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-  )
+  ) { Text(text) }
 }
