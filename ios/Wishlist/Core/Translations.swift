@@ -267,6 +267,7 @@ nonisolated enum TKey: String, CaseIterable, Sendable {
   case errorsVALIDATIONFAILED = "errors.VALIDATION_FAILED"
   case errorsAUTHREQUIRED = "errors.AUTH_REQUIRED"
   case errorsEMAILTAKEN = "errors.EMAIL_TAKEN"
+  case errorsREGISTRATIONDISABLED = "errors.REGISTRATION_DISABLED"
   case errorsINVALIDCREDENTIALS = "errors.INVALID_CREDENTIALS"
   case errorsWISHLISTNOTFOUND = "errors.WISHLIST_NOT_FOUND"
   case errorsITEMNOTFOUND = "errors.ITEM_NOT_FOUND"
@@ -562,6 +563,7 @@ nonisolated enum Translations {
     .errorsVALIDATIONFAILED: .text("Please check your input."),
     .errorsAUTHREQUIRED: .text("Please log in again."),
     .errorsEMAILTAKEN: .text("An account with this email already exists."),
+    .errorsREGISTRATIONDISABLED: .text("New accounts are currently not accepted."),
     .errorsINVALIDCREDENTIALS: .text("Invalid email or password."),
     .errorsWISHLISTNOTFOUND: .text("Wishlist not found."),
     .errorsITEMNOTFOUND: .text("This wish no longer exists."),
@@ -851,6 +853,7 @@ nonisolated enum Translations {
     .errorsVALIDATIONFAILED: .text("Bitte überprüfe deine Eingaben."),
     .errorsAUTHREQUIRED: .text("Bitte melde dich erneut an."),
     .errorsEMAILTAKEN: .text("Es gibt bereits ein Konto mit dieser E-Mail-Adresse."),
+    .errorsREGISTRATIONDISABLED: .text("Zurzeit können keine neuen Konten erstellt werden."),
     .errorsINVALIDCREDENTIALS: .text("E-Mail-Adresse oder Passwort ist falsch."),
     .errorsWISHLISTNOTFOUND: .text("Wunschliste nicht gefunden."),
     .errorsITEMNOTFOUND: .text("Diesen Wunsch gibt es nicht mehr."),

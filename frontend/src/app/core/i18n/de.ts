@@ -293,6 +293,7 @@ export const de: Translations = {
   'errors.VALIDATION_FAILED': 'Bitte überprüfe deine Eingaben.',
   'errors.AUTH_REQUIRED': 'Bitte melde dich erneut an.',
   'errors.EMAIL_TAKEN': 'Es gibt bereits ein Konto mit dieser E-Mail-Adresse.',
+  'errors.REGISTRATION_DISABLED': 'Zurzeit können keine neuen Konten erstellt werden.',
   'errors.INVALID_CREDENTIALS': 'E-Mail-Adresse oder Passwort ist falsch.',
   'errors.WISHLIST_NOT_FOUND': 'Wunschliste nicht gefunden.',
   'errors.ITEM_NOT_FOUND': 'Diesen Wunsch gibt es nicht mehr.',

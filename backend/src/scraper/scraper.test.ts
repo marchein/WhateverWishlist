@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { extractFromHtml, extractUrl, guessTitleFromUrl, parsePrice } from './extract.js';
-import { assertSafeUrl, isPublicAddress } from './safe-fetch.js';
+import { assertSafeUrl, isPublicAddress, readLimited } from './safe-fetch.js';
+import { Response } from 'undici';
 
 describe('parsePrice', () => {
   const cases: [string, number | undefined, string | undefined][] = [
@@ -128,5 +129,12 @@ describe('SSRF guard', () => {
       assert.throws(() => assertSafeUrl(url), undefined, url);
     }
     assert.doesNotThrow(() => assertSafeUrl('https://www.amazon.de/dp/B0001'));
+  });
+});
+
+describe('readLimited', () => {
+  it('returns the whole body and gives up on bigger ones', async () => {
+    assert.equal((await readLimited(new Response('12345'), 5)).toString(), '12345');
+    await assert.rejects(readLimited(new Response('123456'), 5));
   });
 });

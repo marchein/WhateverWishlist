@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { requireAuth, signToken } from '../auth.js';
+import { config } from '../config.js';
 import type { DB } from '../db.js';
 import { HttpError } from '../errors.js';
 import { now, toUserDto, type UserRow } from '../models.js';
@@ -14,6 +15,9 @@ export function authRouter(db: DB): Router {
   const router = Router();
 
   router.post('/register', async (req, res) => {
+    if (!config.allowRegistration) {
+      throw new HttpError(403, 'REGISTRATION_DISABLED', 'New accounts are currently not accepted');
+    }
     const input = registerSchema.parse(req.body);
     const exists = db.prepare('SELECT 1 FROM users WHERE email = ?').get(input.email);
     if (exists) throw new HttpError(409, 'EMAIL_TAKEN', 'An account with this email already exists');

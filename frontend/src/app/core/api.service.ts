@@ -46,7 +46,7 @@ export class ApiService {
 
   // Auth
   health() {
-    return this.call(this.http.get<{ ok: boolean; version?: string }>(`${API_URL}/health`).pipe(timeout(10_000)));
+    return this.call(this.http.get<{ ok: boolean; version?: string; registration?: boolean }>(`${API_URL}/health`).pipe(timeout(10_000)));
   }
 
   register(email: string, password: string, displayName: string) {

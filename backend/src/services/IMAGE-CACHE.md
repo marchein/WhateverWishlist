@@ -24,6 +24,12 @@ This feature automatically caches images fetched from external sources to reduce
 
 6. **Unique Identification**: Each cached image is identified by a SHA256 hash of its URL, ensuring the same image isn't cached twice.
 
+## Fetching
+
+Images are downloaded through `fetchImage` in `scraper/safe-fetch.ts`, like product pages: only public addresses,
+checked again on every redirect, and at most 15 MB. Only data that could be converted to JPEG is stored, everything
+else is discarded and the item keeps its original URL.
+
 ## Validation
 
 The image URL validation accepts:

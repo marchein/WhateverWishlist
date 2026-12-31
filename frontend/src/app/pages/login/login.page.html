@@ -17,10 +17,12 @@
       <p>{{ 'login.intro' | t }}</p>
     </div>
 
-    <ion-segment [value]="mode()" (ionChange)="setMode($event.detail.value)">
-      <ion-segment-button value="login"><ion-label>{{ 'login.tabLogin' | t }}</ion-label></ion-segment-button>
-      <ion-segment-button value="register"><ion-label>{{ 'login.tabRegister' | t }}</ion-label></ion-segment-button>
-    </ion-segment>
+    @if (registrationOpen()) {
+      <ion-segment [value]="mode()" (ionChange)="setMode($event.detail.value)">
+        <ion-segment-button value="login"><ion-label>{{ 'login.tabLogin' | t }}</ion-label></ion-segment-button>
+        <ion-segment-button value="register"><ion-label>{{ 'login.tabRegister' | t }}</ion-label></ion-segment-button>
+      </ion-segment>
+    }
 
     <form [formGroup]="form" (ngSubmit)="submit()">
       <ion-list lines="none">

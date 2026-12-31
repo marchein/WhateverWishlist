@@ -25,6 +25,7 @@ export class ScrapeError extends Error {
 
 const MAX_REDIRECTS = 5;
 const MAX_BODY_BYTES = 3 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const TIMEOUT_MS = 10_000;
 const ALLOWED_PORTS = new Set(['', '80', '443', '8080', '8443']);
 const USER_AGENT =
@@ -81,7 +82,8 @@ export interface FetchedPage {
   html: string | null;
 }
 
-export async function fetchPage(rawUrl: string, acceptLanguage: string): Promise<FetchedPage> {
+/** Requests a URL and follows redirects, checking every hop. The caller has to consume or cancel the body. */
+async function fetchChecked(rawUrl: string, headers: Record<string, string>): Promise<{ url: URL; response: Response }> {
   let url = assertSafeUrl(rawUrl);
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   // Some shops set cookies on a redirect and expect them on the next hop; kept per host only.
@@ -95,8 +97,7 @@ export async function fetchPage(rawUrl: string, acceptLanguage: string): Promise
       signal,
       headers: {
         'user-agent': USER_AGENT,
-        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        'accept-language': acceptLanguage,
+        ...headers,
         ...(cookies?.size ? { cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join('; ') } : {}),
       },
     });
@@ -117,19 +118,48 @@ export async function fetchPage(rawUrl: string, acceptLanguage: string): Promise
       url = assertSafeUrl(new URL(location, url).toString());
       continue;
     }
-
-    const contentType = response.headers.get('content-type') ?? '';
-    if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
-      await response.body?.cancel();
-      return { finalUrl: url.toString(), status: response.status, contentType, html: null };
-    }
-    return {
-      finalUrl: url.toString(),
-      status: response.status,
-      contentType,
-      html: await readHtml(response, contentType),
-    };
+    return { url, response };
   }
+}
+
+export async function fetchPage(rawUrl: string, acceptLanguage: string): Promise<FetchedPage> {
+  const { url, response } = await fetchChecked(rawUrl, {
+    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+    'accept-language': acceptLanguage,
+  });
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
+    await response.body?.cancel();
+    return { finalUrl: url.toString(), status: response.status, contentType, html: null };
+  }
+  return {
+    finalUrl: url.toString(),
+    status: response.status,
+    contentType,
+    html: await readHtml(response, contentType),
+  };
+}
+
+/** Downloads a picture with the same address checks as pages. The bytes are not verified to be an image. */
+export async function fetchImage(rawUrl: string): Promise<Buffer> {
+  const { response } = await fetchChecked(rawUrl, { accept: 'image/avif,image/webp,image/*;q=0.9,*/*;q=0.5' });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`Failed to fetch image: HTTP ${response.status}`);
+  }
+  return readLimited(response, MAX_IMAGE_BYTES);
+}
+
+export async function readLimited(response: Response, maxBytes: number): Promise<Buffer> {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for await (const chunk of response.body ?? []) {
+    total += chunk.byteLength;
+    // Leaving the loop cancels the download.
+    if (total > maxBytes) throw new Error(`Response is larger than ${maxBytes} bytes`);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 async function readHtml(response: Response, contentType: string): Promise<string> {
