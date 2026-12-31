@@ -193,6 +193,11 @@ private fun Editor(listId: String, item: Item?, prefill: ScrapeResult?, onClose:
 
   fun validate(): Boolean {
     attempted = true
+    // A link that was typed but not added yet would be lost; an invalid one stays in its field.
+    if (newLink.isNotBlank() && links.size < 20) {
+      addLink()
+      if (newLink.isNotBlank()) return false
+    }
     if (title.isNotBlank() && priceValid && currencyValid) return true
     model.show(l10n.t(if (title.isBlank()) TKey.EditorTitleRequired else TKey.EditorCheckFields), isError = true)
     return false

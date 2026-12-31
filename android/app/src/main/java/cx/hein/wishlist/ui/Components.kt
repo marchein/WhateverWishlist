@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -160,13 +161,7 @@ fun SectionHeader(title: String, count: Int = 0, trailing: @Composable RowScope.
   verticalAlignment = Alignment.CenterVertically,
   horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-  Text(
-    title,
-    Modifier.weight(1f, fill = false).semantics { heading() },
-    style = MaterialTheme.typography.titleMedium,
-    maxLines = 1,
-    overflow = TextOverflow.Ellipsis,
-  )
+  Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1)
   if (count > 0) {
     Text(
       "$count",
@@ -175,6 +170,7 @@ fun SectionHeader(title: String, count: Int = 0, trailing: @Composable RowScope.
       style = MaterialTheme.typography.labelMedium,
     )
   }
+  Spacer(Modifier.weight(1f))
   trailing()
 }
 

@@ -181,7 +181,7 @@ class EndToEndTest {
     screenshot("04-editor")
     compose.onNodeWithTag("editor.save").performClick()
     waitForTag("owner.list")
-    compose.waitUntil(20_000) { app.model.ownedCache.values.any { list -> list.items.any { it.title == "A good book" && it.price == 12.5 } } }
+    compose.waitUntil(20_000) { app.model.ownedCache.values.any { list -> list.items.any { it.title == "A good book" && it.price == 12.5 && it.links == listOf("https://books.example.com/1") } } }
   }
 
   @Test fun ownerManagesList() {
