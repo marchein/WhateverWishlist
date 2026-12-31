@@ -181,6 +181,14 @@ private func item(
     #expect(try keys(WishlistInput(title: "A", isPublic: false)).contains("isPublic"))
   }
 
+  @Test func onlyNewServersReportWhetherSignUpIsOpen() throws {
+    func registration(_ json: String) throws -> Bool? {
+      try JSONDecoder().decode(HealthResponse.self, from: Data(json.utf8)).registration
+    }
+    #expect(try registration(#"{"ok":true,"version":"1.7.0","registration":false}"#) == false)
+    #expect(try registration(#"{"ok":true,"version":"1.6.2"}"#) == nil)
+  }
+
   @Test func toleratesUnknownScrapeSources() throws {
     let json = """
       {"input":"x","url":null,"finalUrl":null,"status":"partial","title":"T","image":null,"price":null,

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="brand">#5B47D1</color>
+  <style name="Theme.Wishlist" parent="android:Theme.Material.Light.NoActionBar" />
+  <style name="Theme.Wishlist.Starting" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/brand</item>
+    <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    <item name="postSplashScreenTheme">@style/Theme.Wishlist</item>
+  </style>
+</resources>

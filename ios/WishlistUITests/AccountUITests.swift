@@ -46,6 +46,31 @@ final class AccountUITests: WishlistUITestCase {
     expectToast(containing: "already exists")
   }
 
+  func testSignUpIsHiddenWhenTheServerIsClosed() {
+    launch(environment: ["UITEST_REGISTRATION": "closed"])
+    waitFor(element("login.submit"))
+    // The answer is there once the status screen, which asks for the same thing, shows it.
+    tap("nav.status")
+    waitFor(app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier == 'status.backendVersion' AND label ENDSWITH 'mock'")).firstMatch)
+    app.navigationBars.buttons.firstMatch.tap()
+    waitFor(element("login.submit"))
+    XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+    XCTAssertFalse(button("Create account").exists)
+    login(email: "ada@example.com")
+    waitFor(text("Christmas 2026"))
+  }
+
+  func testSignUpDisappearsWhenTheServerCloses() {
+    launch(environment: ["UITEST_REGISTRATION": "closing"])
+    waitFor(app.segmentedControls.buttons["Create account"]).tap()
+    type("Carla", into: "login.name")
+    login(email: "carla@example.com")
+    expectToast(containing: "not accepted")
+    waitForAbsence(app.segmentedControls.firstMatch)
+    XCTAssertFalse(element("login.name").exists)
+  }
+
   func testSessionIsKeptAcrossScreens() {
     launch(signedInAs: .bob)
     waitFor(text("Christmas 2026"))

@@ -1,0 +1,169 @@
+# Builds the Android app. Every push that touches it produces an installable APK as a workflow artifact;
+# publishing a GitHub Release attaches it there as WhateverWishlist.apk, so this link always leads to the
+# newest version: https://github.com/<owner>/<repo>/releases/latest/download/WhateverWishlist.apk
+# A manual run with "release" set attaches the APK to an existing release of the same version.
+#
+# Secrets for signing (android/README.md): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+# ANDROID_KEY_PASSWORD. Without them (forks, Dependabot) the APK gets a throwaway signature and is never published.
+name: Android app
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'android/**'
+      - 'frontend/src/app/core/i18n/**'
+      - '.github/workflows/android.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Attach the APK to this existing release (e.g. v1.7.0); empty = only build it'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  GRADLE_VERSION: 9.9.4
+  RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release || '' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Verify the version matches the release
+        if: env.RELEASE_TAG != ''
+        run: npm run version:check -- "$RELEASE_TAG"
+      - name: Texts are up to date with the web app
+        run: node android/scripts/generate-translations.mjs && git diff --exit-code -- android
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+      - name: Prepare the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          elif [ -n "$RELEASE_TAG" ]; then
+            echo "::error::Releases need the signing key, see android/README.md"
+            exit 1
+          else
+            echo "::warning::No signing key: this APK can't be updated later"
+          fi
+      - name: Test, lint and build
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle testDebugUnitTest lintRelease assembleRelease
+      - name: Verify the APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk WhateverWishlist.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs WhateverWishlist.apk
+          "$tools/aapt2" dump badging WhateverWishlist.apk | head -4
+          ls -l WhateverWishlist.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WhateverWishlist-apk
+          path: WhateverWishlist.apk
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-reports
+          path: android/app/build/reports
+
+  # The debug app in an emulator, against the real backend with sign-up open (3000) and closed (3001),
+  # then a short look at the finished APK.
+  ui-test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+      - name: Start the backends
+        working-directory: backend
+        run: |
+          npm ci --ignore-scripts
+          start() {
+            data="$RUNNER_TEMP/backend-$1"
+            PORT=$1 ALLOW_REGISTRATION=$2 DATABASE_FILE="$data/wishlist.db" UPLOAD_DIR="$data/uploads" \
+              IMAGE_CACHE_DIR="$data/cache" nohup npx tsx src/index.ts > "$RUNNER_TEMP/backend-$1.log" 2>&1 &
+          }
+          start 3000 true
+          start 3001 false
+          for port in 3000 3001; do curl -fsS --retry 20 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$port/api/health"; done
+      - name: Build the test app
+        working-directory: android
+        run: gradle assembleDebug assembleDebugAndroidTest assembleMinified -Pwishlist.serverUrl=http://10.0.2.2:3000
+      - uses: actions/download-artifact@v8
+        with:
+          name: WhateverWishlist-apk
+          path: ${{ runner.temp }}
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          working-directory: android
+          # The emulator's launcher sometimes hangs; its error dialog would cover the screenshots.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            gradle connectedDebugAndroidTest -Pwishlist.serverUrl=http://10.0.2.2:3000
+            scripts/smoke-test.sh "$RUNNER_TEMP/WhateverWishlist.apk" app/build/outputs/apk/minified/app-minified.apk app/build/outputs/smoke-test
+      - name: Backend logs
+        if: failure()
+        run: tail -n 50 "$RUNNER_TEMP"/backend-*.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-screenshots
+          path: |
+            android/app/build/outputs/connected_android_test_additional_output/**/*.png
+            android/app/build/outputs/smoke-test/*.png
+            android/app/build/reports/androidTests
+
+  publish:
+    needs: [build, ui-test]
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release != '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: WhateverWishlist-apk
+      - name: Attach the APK to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$RELEASE_TAG" WhateverWishlist.apk --clobber

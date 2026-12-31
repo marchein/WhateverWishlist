@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- frontend/src/assets/icon/app-icon.svg without its background -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="1024"
+  android:viewportHeight="1024">
+  <group android:pivotX="512" android:pivotY="512" android:scaleX="1" android:scaleY="1">
+    <path android:pathData="M512 387C461 284 349 267 337 325C325 385 427 393 512 387Z" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="48" />
+    <path android:pathData="M512 387C563 284 675 267 687 325C699 385 597 393 512 387Z" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="48" />
+    <path android:pathData="M286 406H738A26 26 0 0 1 764 432V496A26 26 0 0 1 738 522H286A26 26 0 0 1 260 496V432A26 26 0 0 1 286 406Z" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="48" />
+    <path android:pathData="M292 530V737Q292 769 324 769H700Q732 769 732 737V530" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="48" />
+    <path android:pathData="M512 413V759" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="48" />
+    <path android:fillColor="#FFD47A" android:pathData="M805 166L826 222L882 243L826 264L805 320L784 264L728 243L784 222Z" />
+    <path android:fillColor="#C6BCFF" android:pathData="M188 698A20 20 0 1 1 228 698A20 20 0 1 1 188 698Z" />
+  </group>
+</vector>

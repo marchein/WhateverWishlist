@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All other texts come from the web app's dictionaries (core/Translations.kt). -->
+<resources>
+  <string name="app_name" translatable="false">Wishlist</string>
+</resources>
