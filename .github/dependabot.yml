@@ -35,3 +35,16 @@ updates:
       # Angular 22 requires TypeScript < 6.1. Adjust this when a new Angular version allows more.
       - dependency-name: typescript
         versions: ['>=6.1']
+
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: cron
+      cronjob: '0 6 * * *'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 20
+    groups:
+      # The Kotlin plugins must all have the same version.
+      kotlin:
+        patterns:
+          - 'org.jetbrains.kotlin*'

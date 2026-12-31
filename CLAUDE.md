@@ -1,6 +1,6 @@
 # WhateverWishlist
 
-Monorepo: `backend/` (API), `frontend/` (Angular), `ios/` (Xcode app), `scripts/` (version sync).
+Monorepo: `backend/` (API), `frontend/` (Angular), `ios/` (Xcode app), `android/` (Kotlin/Compose app), `scripts/` (version sync).
 Node 24 (`.nvmrc`). Images are published to `ghcr.io/marchein/whateverwishlist` (one container: the API
 serves the web app when `WEB_DIR` is set; root `Dockerfile`).
 
@@ -35,6 +35,13 @@ xcodebuild test -project ios/Wishlist.xcodeproj -scheme Wishlist \
 
 UI tests (`WishlistUITests`) run against the in-app mock backend; `UITEST_ANIMATIONS=1` and
 `UITEST_LATENCY_MS` make performance tests realistic.
+
+Android (`android/`, see [android/README.md](android/README.md)): built and tested by `.github/workflows/android.yml`,
+no Android toolchain on this Mac. The version comes from the root `package.json`.
+
+```bash
+node android/scripts/generate-translations.mjs      # after changing frontend i18n (en.ts/de.ts); CI checks it
+```
 
 ## Rules
 

@@ -97,7 +97,7 @@ operator actions (new env vars, removed settings, migrations), and the validatio
 ### 7. Wait for CI, then merge
 
 ```bash
-RUN=$(gh run list --branch <branch> --limit 1 --json databaseId -q '.[0].databaseId')
+RUN=$(gh run list --workflow docker.yml --branch <branch> --limit 1 --json databaseId -q '.[0].databaseId')
 gh run watch "$RUN" --exit-status --interval 20
 gh pr view <number> --json mergeable,mergeStateStatus   # expect MERGEABLE / CLEAN
 gh pr merge <number> --merge --delete-branch             # merge commit, as in previous releases
@@ -105,7 +105,8 @@ git switch main && git pull --ff-only
 npm run version:check -- v<version>
 ```
 
-On the branch run, `test` must succeed and `publish` is expected to be skipped.
+On the branch run, `test` must succeed and `publish` is expected to be skipped. If the Android app or the texts
+changed, the `Android app` workflow (`--workflow android.yml`) must succeed as well.
 
 ### 8. Tag and publish
 
@@ -114,7 +115,7 @@ Tag the merge commit on `main` and push only that tag:
 ```bash
 git tag -a v<version> -m "Release <version>" <merge-commit-sha>
 git push origin v<version>
-RUN=$(gh run list --event push --limit 5 --json databaseId,headBranch \
+RUN=$(gh run list --workflow docker.yml --event push --limit 5 --json databaseId,headBranch \
   -q '[.[] | select(.headBranch=="v<version>")][0].databaseId')
 gh run watch "$RUN" --exit-status --interval 30
 gh run view "$RUN" --json conclusion,jobs -q '.conclusion, (.jobs[] | "\(.name): \(.conclusion)")'
@@ -166,6 +167,10 @@ EOF
 # Verify release was created
 gh release view v<version>
 ```
+
+Publishing the release starts the [Android app workflow](../../workflows/android.yml), which attaches
+`WhateverWishlist.apk` after about 15 minutes. Wait for it (`gh run list --workflow android.yml --event release`) and
+check that the asset is there.
 
 ### 10. Report
 

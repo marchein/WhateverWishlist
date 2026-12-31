@@ -406,8 +406,12 @@ That version must match the package versions; the release tags and `latest` then
 ## Install as an app
 
 WhateverWishlist is a Progressive Web App. There is also a native SwiftUI app for iPhone and iPad in
-[ios/](ios/README.md), which you build yourself in Xcode and point at your server.
+[ios/](ios/README.md), which you build yourself in Xcode and point at your server, and a native Android app in
+[android/](android/README.md).
 
+- **Android app:** download
+  [WhateverWishlist.apk](https://github.com/marchein/WhateverWishlist/releases/latest/download/WhateverWishlist.apk)
+  on the phone and open it. It is built for the server set in `android/gradle.properties`.
 - **iPhone/iPad (Safari):** open your address, tap **Share → Add to Home Screen**.
 - **Android/desktop (Chrome, Edge):** open your address and choose **Install app** from the browser menu.
 
@@ -473,5 +477,5 @@ tap or opens the editor first. Captured pages stay in the browser tab until they
 - **Computer:** drag the button into the bookmarks bar.
 - **iPhone, iPad, Android:** copy the code, bookmark any page and replace the bookmark's address with it.
 - **iOS app:** Share → Wishlist in Safari or any shop app does the same natively (see [ios/README.md](ios/README.md#share-extension)).
-- **Android:** the installed web app appears in the share menu (`share_target` in the manifest).
+- **Android:** the Android app and the installed web app both appear in the share menu.
 Messenger previews include list details and an image, never purchase information.
