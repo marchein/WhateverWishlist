@@ -7,6 +7,7 @@ struct LoginView: View {
   @Environment(AppModel.self) private var model
   @Environment(L10n.self) private var l10n
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.scenePhase) private var scenePhase
 
   /// Set when shown as a sheet from a shared list; called after a successful login.
   var onSuccess: (() -> Void)?
@@ -23,7 +24,9 @@ struct LoginView: View {
 
   private var emailValid: Bool { email.trimmed.wholeMatch(of: /[^\s@]+@[^\s@]+\.[^\s@]+/) != nil }
   private var passwordValid: Bool { password.count >= 8 }
-  private var nameValid: Bool { mode == .login || !displayName.trimmed.isEmpty }
+  /// Sign-up only exists while the server accepts new accounts.
+  private var registering: Bool { mode == .register && model.registrationOpen }
+  private var nameValid: Bool { !registering || !displayName.trimmed.isEmpty }
 
   var body: some View {
     ScrollView {
@@ -66,6 +69,10 @@ struct LoginView: View {
         }
       }
     }
+    .animation(.snappy, value: model.registrationOpen)
+    .task(id: scenePhase) {
+      if scenePhase == .active { await model.refreshRegistration() }
+    }
     .sheet(isPresented: $openingLink) {
       OpenLinkSheet()
     }
@@ -92,16 +99,18 @@ struct LoginView: View {
 
   private var form: some View {
     VStack(spacing: 16) {
-      Picker("", selection: $mode.animation(.snappy)) {
-        Text(l10n.t(.loginTabLogin)).tag(Mode.login)
-        Text(l10n.t(.loginTabRegister)).tag(Mode.register)
+      if model.registrationOpen {
+        Picker("", selection: $mode.animation(.snappy)) {
+          Text(l10n.t(.loginTabLogin)).tag(Mode.login)
+          Text(l10n.t(.loginTabRegister)).tag(Mode.register)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .accessibilityIdentifier("login.mode")
       }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .accessibilityIdentifier("login.mode")
 
       VStack(spacing: 12) {
-        if mode == .register {
+        if registering {
           field(
             title: l10n.t(.commonYourName), helper: l10n.t(.loginNameHelper),
             error: attempted && !nameValid ? l10n.t(.loginInvalidRegister) : nil
@@ -137,7 +146,7 @@ struct LoginView: View {
                 SecureField(l10n.t(.loginPassword), text: $password)
               }
             }
-            .textContentType(mode == .register ? .newPassword : .password)
+            .textContentType(registering ? .newPassword : .password)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.go)
@@ -162,7 +171,7 @@ struct LoginView: View {
         Task { await submit() }
       } label: {
         ZStack {
-          Text(l10n.t(mode == .register ? .loginTabRegister : .loginTabLogin)).opacity(busy ? 0 : 1)
+          Text(l10n.t(registering ? .loginTabRegister : .loginTabLogin)).opacity(busy ? 0 : 1)
           if busy { ProgressView() }
         }
         .font(.headline)
@@ -202,14 +211,14 @@ struct LoginView: View {
     guard !busy else { return }
     attempted = true
     guard emailValid, passwordValid, nameValid else {
-      model.show(errorMessage: l10n.t(mode == .register ? .loginInvalidRegister : .loginInvalidLogin))
+      model.show(errorMessage: l10n.t(registering ? .loginInvalidRegister : .loginInvalidLogin))
       return
     }
     focus = nil
     busy = true
     defer { busy = false }
     do {
-      if mode == .register {
+      if registering {
         try await model.register(email: email, password: password, displayName: displayName)
       } else {
         try await model.login(email: email, password: password)

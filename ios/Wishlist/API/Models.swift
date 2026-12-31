@@ -176,6 +176,8 @@ nonisolated struct FollowState: Codable, Sendable {
 nonisolated struct HealthResponse: Codable, Sendable {
   let ok: Bool
   let version: String?
+  /// Whether new accounts can be created. Servers before 1.7.0 don't report it and always allow it.
+  let registration: Bool?
 }
 
 nonisolated struct UploadResponse: Codable, Sendable {

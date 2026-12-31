@@ -10,6 +10,7 @@ import UIKit
 /// - `UITEST_SCENARIO`: `standard` (default), `empty`, `many` (a list with 20 pictures) or `public` (Ada also has a
 ///   public list "Birthday" and a private one "Secret").
 /// - `UITEST_LOGIN`: `ada` or `bob` to start signed in.
+/// - `UITEST_REGISTRATION`: `closed` for a server without sign-up; `closing` reports it as open, but refuses.
 /// - `UITEST_SHARE`: `page` (a Safari page), `link` (a link and text from another app) or `nothing` shows the
 ///   share extension's screen with that input instead of the app; once it closes, the app takes over.
 struct UITestEnvironment {
@@ -107,6 +108,7 @@ nonisolated final class MockBackend: @unchecked Sendable {
     let buyerID: String?
   }
 
+  private let registration = ProcessInfo.processInfo.environment["UITEST_REGISTRATION"]
   private let lock = NSLock()
   private var accounts: [Account] = []
   private var records: [Record] = []
@@ -235,7 +237,8 @@ nonisolated final class MockBackend: @unchecked Sendable {
       if header != nil, viewer == nil { return error(401, "AUTH_REQUIRED") }
 
       switch (method, route.first) {
-      case ("GET", "health"): return ok(["ok": true, "version": "mock"])
+      case ("GET", "health"): 
+        return ok(["ok": true, "version": "mock", "registration": registration != "closed"])
       case (_, "auth"): return auth(method, Array(route.dropFirst()), json, viewer)
       case (_, "wishlists"):
         guard let viewer else { return error(401, "AUTH_REQUIRED") }
@@ -269,6 +272,7 @@ nonisolated final class MockBackend: @unchecked Sendable {
       }
       return encode(AuthResponse(token: "token-\(account.user.id)", user: account.user))
     case ("POST", "register"):
+      guard registration == nil else { return error(403, "REGISTRATION_DISABLED") }
       let name = (json["displayName"] as? String ?? "").trimmed
       guard email.contains("@"), password.count >= 8, !name.isEmpty else { return error(400, "VALIDATION_FAILED") }
       guard !accounts.contains(where: { $0.user.email == email }) else { return error(409, "EMAIL_TAKEN") }

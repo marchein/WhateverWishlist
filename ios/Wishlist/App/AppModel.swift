@@ -33,12 +33,15 @@ final class MemoryTokenStore: TokenStore {
 final class AppModel {
   private static let userKey = "wishlist.user"
   private static let guestNameKey = "wishlist.guestName"
+  private static let registrationKey = "wishlist.registrationOpen"
 
   let config: AppConfig
   let api: APIClient
   let l10n: L10n
   private(set) var token: String?
   private(set) var user: User?
+  /// Whether the server accepts new accounts. Sign-up stays hidden until the server has said so.
+  private(set) var registrationOpen: Bool
   var toast: Toast?
   /// Set once the start page has its lists, so the launch splash can step aside without revealing a spinner.
   var isFirstScreenReady = false
@@ -65,6 +68,7 @@ final class AppModel {
     self.l10n = l10n
     self.defaults = defaults
     self.tokenStore = tokenStore
+    registrationOpen = defaults.bool(forKey: Self.registrationKey)
     api = APIClient(config: config, session: session)
     if let token = tokenStore.read() {
       self.token = token
@@ -85,7 +89,24 @@ final class AppModel {
   }
 
   func register(email: String, password: String, displayName: String) async throws {
-    setSession(try await api.register(email: email.trimmed, password: password, displayName: displayName.trimmed))
+    do {
+      setSession(try await api.register(email: email.trimmed, password: password, displayName: displayName.trimmed))
+    } catch let error as APIError where error.code == "REGISTRATION_DISABLED" {
+      // Closed since the last check.
+      rememberRegistration(false)
+      throw error
+    }
+  }
+
+  /// Asks the server whether it accepts new accounts; offline, the last known answer stays.
+  func refreshRegistration() async {
+    guard let health = try? await api.health(), health.ok else { return }
+    rememberRegistration(health.registration ?? true)
+  }
+
+  private func rememberRegistration(_ open: Bool) {
+    registrationOpen = open
+    defaults.set(open, forKey: Self.registrationKey)
   }
 
   /// Refreshes the cached profile (e.g. a display name changed by an admin); a revoked session logs out.
