@@ -10,11 +10,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -129,7 +130,7 @@ class EndToEndTest {
     waitForTag("login.email")
     compose.onNodeWithTag("login.email").performTextInput(account.email)
     compose.onNodeWithTag("login.password").performTextInput(PASSWORD)
-    compose.onNodeWithTag("login.submit").performScrollTo().performClick()
+    compose.onNodeWithTag("login.password").performImeAction()
   }
 
   private fun openList(list: Wishlist) = launch(
