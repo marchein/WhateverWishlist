@@ -4,6 +4,10 @@ Native SwiftUI client for the WhateverWishlist backend: another client next to t
 features. Requires Xcode 26 or newer; runs on iOS 18 and later and uses Liquid Glass on iOS 26 and the
 new iOS 27 controls where available.
 
+## Install
+
+Join on [TestFlight](https://testflight.apple.com/join/rDMA6M2K); this build connects to `wishlist.hein.cx`.
+
 ## Build and run
 
 Open `Wishlist.xcodeproj` in Xcode, choose the `Wishlist` scheme and a simulator, and run.
